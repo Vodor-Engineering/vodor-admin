@@ -1,26 +1,34 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Vodor brand tokens, the same names and values as the shop (vodor/src/app/globals.css):
+   bg-bg, text-ink, bg-navy, text-light, bg-sand, text-sand-ink, font-dosis, font-italiana. */
+@theme {
+  --color-bg: #f6f3ec;
+  --color-ink: #545454;
+  --color-light: #f6f3ec;
+  --color-sand: #ebddc6;
+  --color-sand-ink: #7b7260;
+  --color-navy: #0a1724;
+  --color-wordmark: #e9dfcf; /* the shop's logo colour on dark backgrounds */
+  --color-danger: #c32d38; /* the shop checkout's error red */
+  --color-danger-bg: #fddede;
+  --color-surface: #fcfbf8;
+  --color-line: rgb(84 84 84 / 0.2);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--ff-hanken), Helvetica, Arial, sans-serif;
+  --font-dosis: var(--ff-dosis), sans-serif;
+  --font-italiana: var(--ff-italiana), serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-weight: 300;
+}
+
+::selection {
+  background: var(--color-sand);
 }

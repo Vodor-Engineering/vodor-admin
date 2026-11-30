@@ -1,9 +1,18 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, deleteStaff, meQuery, saveStaff, staffQuery, type Staff, type StaffMember } from "@/lib/api";
-import { input, primaryButton, secondaryButton } from "@/lib/styles";
+import {
+  alertBox,
+  fieldLabel,
+  input,
+  primaryButton,
+  secondaryButton,
+  toggle,
+  toggleInput,
+  toggleLabel,
+} from "@/lib/styles";
 
 type Props = {
   member: StaffMember | null; // null: adding a new account
@@ -12,12 +21,18 @@ type Props = {
   onDone: () => void;
 };
 
+// A modal <dialog>: the browser handles focus, Esc and the backdrop.
 export default function StaffForm({ member, me, allSections, onDone }: Props) {
   const queryClient = useQueryClient();
+  const dialog = useRef<HTMLDialogElement>(null);
   // The API refuses these for your own account, so the form doesn't offer them.
   const isSelf = member?.id === me.id;
   const [role, setRole] = useState(member?.role ?? "staff");
   const title = member ? `Edit ${member.name}` : "Add staff";
+
+  useEffect(() => {
+    if (!dialog.current?.open) dialog.current?.showModal();
+  }, []);
 
   const done = () => {
     queryClient.invalidateQueries({ queryKey: staffQuery.queryKey });
@@ -43,98 +58,125 @@ export default function StaffForm({ member, me, allSections, onDone }: Props) {
   const error = save.error ?? remove.error;
 
   return (
-    <form
-      aria-label={title}
-      onSubmit={(e) => {
-        e.preventDefault();
-        save.mutate(new FormData(e.currentTarget));
-      }}
-      className="flex max-w-xl flex-col gap-4 rounded-lg border border-neutral-200 p-4 dark:border-neutral-800"
+    <dialog
+      ref={dialog}
+      onClose={onDone}
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto bg-bg text-ink shadow-[0_12px_40px_rgba(10,23,36,.25)] backdrop:bg-navy/50"
     >
-      <h2 className="text-lg font-semibold">{title}</h2>
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Name
-        <input name="name" defaultValue={member?.name} required className={input} />
-      </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Email
-        <input name="email" type="email" defaultValue={member?.email} required autoComplete="off" className={input} />
-      </label>
+      <form
+        aria-label={title}
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate(new FormData(e.currentTarget));
+        }}
+        className="flex flex-col gap-6 p-6 md:p-8"
+      >
+        <h2 className="font-dosis text-2xl font-light tracking-wide">{title}</h2>
 
-      <fieldset disabled={isSelf} className="flex gap-4 text-sm">
-        <legend className="mb-1 font-medium">Role</legend>
-        {(["staff", "owner"] as const).map((r) => (
-          <label key={r} className="flex items-center gap-2 capitalize">
-            <input type="radio" name="role" value={r} checked={role === r} onChange={() => setRole(r)} />
-            {r}
+        <div className="grid gap-5 sm:grid-cols-2">
+          <label className="flex flex-col gap-2">
+            <span className={fieldLabel}>Name</span>
+            <input name="name" defaultValue={member?.name} required className={input} />
           </label>
-        ))}
-      </fieldset>
+          <label className="flex flex-col gap-2">
+            <span className={fieldLabel}>Email</span>
+            <input name="email" type="email" defaultValue={member?.email} required autoComplete="off" className={input} />
+          </label>
+        </div>
 
-      {role === "staff" ? (
-        <fieldset className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-          <legend className="mb-1 font-medium">Sections</legend>
-          {allSections.map((s) => (
-            <label key={s} className="flex items-center gap-2 capitalize">
-              <input type="checkbox" name="sections" value={s} defaultChecked={member?.sections.includes(s)} />
-              {s}
-            </label>
-          ))}
+        <fieldset disabled={isSelf} className="flex flex-col gap-3">
+          <legend className={`${fieldLabel} mb-3`}>Role</legend>
+          <div className="flex flex-wrap gap-2">
+            {(["staff", "owner"] as const).map((r) => (
+              <label key={r} className={toggleLabel}>
+                <input
+                  type="radio"
+                  name="role"
+                  value={r}
+                  checked={role === r}
+                  onChange={() => setRole(r)}
+                  className={toggleInput}
+                />
+                <span className={toggle}>{r}</span>
+              </label>
+            ))}
+          </div>
         </fieldset>
-      ) : (
-        <p className="text-sm text-neutral-500">Owners can use every section and manage staff.</p>
-      )}
 
-      {!isSelf && (
-        <>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="active" defaultChecked={member?.active ?? true} />
-            Active (can log in)
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            {member ? "New password (leave blank to keep the current one)" : "Password"}
-            <input
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required={!member}
-              minLength={10}
-              maxLength={72}
-              className={input}
-            />
-            {member && (
-              <span className="font-normal text-neutral-500">Setting one signs them out on every device.</span>
-            )}
-          </label>
-        </>
-      )}
-
-      {error && (
-        <p role="alert" className="text-sm text-red-600">
-          {error instanceof ApiError ? error.message : "Can't reach the server. Try again."}
-        </p>
-      )}
-
-      <div className="flex gap-2">
-        <button type="submit" disabled={save.isPending} className={primaryButton}>
-          {save.isPending ? "Saving…" : "Save"}
-        </button>
-        <button type="button" onClick={onDone} className={secondaryButton}>
-          Cancel
-        </button>
-        {member && !isSelf && (
-          <button
-            type="button"
-            disabled={remove.isPending}
-            onClick={() => {
-              if (confirm(`Delete ${member.name}? They are signed out at once.`)) remove.mutate(member.id);
-            }}
-            className={`${secondaryButton} ml-auto text-red-600`}
-          >
-            Delete
-          </button>
+        {role === "staff" ? (
+          <fieldset>
+            <legend className={`${fieldLabel} mb-3`}>Sections</legend>
+            <div className="flex flex-wrap gap-2">
+              {allSections.map((s) => (
+                <label key={s} className={toggleLabel}>
+                  <input
+                    type="checkbox"
+                    name="sections"
+                    value={s}
+                    defaultChecked={member?.sections.includes(s)}
+                    className={toggleInput}
+                  />
+                  <span className={toggle}>{s}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ) : (
+          <p className="bg-sand/60 px-4 py-3 text-sm text-sand-ink">
+            Owners can use every section and manage staff.
+          </p>
         )}
-      </div>
-    </form>
+
+        {!isSelf && (
+          <>
+            <label className="flex flex-col gap-2">
+              <span className={fieldLabel}>{member ? "New password" : "Password"}</span>
+              <input
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                required={!member}
+                minLength={10}
+                maxLength={72}
+                placeholder={member ? "Leave blank to keep the current one" : "10 to 72 characters"}
+                className={input}
+              />
+              {member && <span className="text-xs text-sand-ink">Setting one signs them out on every device.</span>}
+            </label>
+            <label className="flex items-center gap-3 text-sm">
+              <input type="checkbox" name="active" defaultChecked={member?.active ?? true} className="size-4 accent-navy" />
+              Active (can log in)
+            </label>
+          </>
+        )}
+
+        {error && (
+          <p role="alert" className={alertBox}>
+            {error instanceof ApiError ? error.message : "Can't reach the server. Try again."}
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
+          <button type="submit" disabled={save.isPending} className={primaryButton}>
+            {save.isPending ? "Saving…" : "Save"}
+          </button>
+          <button type="button" onClick={() => dialog.current?.close()} className={secondaryButton}>
+            Cancel
+          </button>
+          {member && !isSelf && (
+            <button
+              type="button"
+              disabled={remove.isPending}
+              onClick={() => {
+                if (confirm(`Delete ${member.name}? They are signed out at once.`)) remove.mutate(member.id);
+              }}
+              className="ml-auto cursor-pointer text-sm text-danger underline-offset-4 hover:underline disabled:opacity-50"
+            >
+              Delete
+            </button>
+          )}
+        </div>
+      </form>
+    </dialog>
   );
 }
