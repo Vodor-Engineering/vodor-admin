@@ -6,6 +6,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { isUnauthenticated, logout, meQuery } from "@/lib/api";
 
+const sectionLinks = [
+  { href: "/orders", label: "Orders", section: "orders" },
+  { href: "/customers", label: "Customers", section: "customers" },
+  { href: "/messages", label: "Messages", section: "customers" }, // the API files the contact form under customers
+];
+
 // Client-side guard. The API is the real gate: the session cookie belongs to the
 // API host, so proxy.ts can't read it. Every page in this group needs a login.
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -39,8 +45,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     );
   }
 
+  // Only the sections this account has; owners have them all.
   const links = [
     { href: "/", label: "Dashboard" },
+    ...sectionLinks.filter((l) => me.data.sections.includes(l.section)),
     ...(me.data.role === "owner" ? [{ href: "/staff", label: "Staff" }] : []),
   ];
 

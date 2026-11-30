@@ -1,0 +1,176 @@
+import { expect, test, type APIRequestContext, type APIResponse } from "@playwright/test";
+
+// Seeds a product, two shop orders and a contact message through the API, then
+// works them in the admin. The only spec that places orders, so counts are exact.
+// Not auth.spec's owner: its logout would sign this file out.
+const owner = { email: "staff-owner@e2e.test", password: "e2e-password-123" };
+
+test.describe.configure({ mode: "serial" });
+
+let api: APIRequestContext;
+let errors: string[];
+
+const data = async (res: APIResponse) => {
+  expect(res.ok(), await res.text()).toBe(true);
+  return (await res.json()).data;
+};
+
+test.beforeAll(async ({ playwright }) => {
+  // localhost, not 127.0.0.1: the session cookie must be for the host the admin calls.
+  api = await playwright.request.newContext({
+    baseURL: "http://localhost:8080",
+    extraHTTPHeaders: { Origin: "http://localhost:3001" },
+  });
+  await data(await api.post("/v1/admin/auth/login", { data: owner }));
+  await data(
+    await api.put("/v1/admin/settings", {
+      data: { store_name: "Vodor", checkout_open: true, shipping_zones: [{ name: "Inside Dhaka", fee: 60 }] },
+    }),
+  );
+  const { product } = await data(
+    await api.post("/v1/admin/products", {
+      data: {
+        title: "E2E Linen Shirt",
+        slug: "e2e-linen-shirt",
+        price: 1500,
+        active: true,
+        options: [{ name: "Size", values: ["M", "L"] }],
+        variants: [
+          { attrs: { Size: "M" }, stock: 5 },
+          { attrs: { Size: "L" }, stock: 3 },
+        ],
+      },
+    }),
+  );
+  const variant = (size: string) =>
+    product.variants.find((v: { attrs: { Size: string } }) => v.attrs.Size === size).id;
+  const order = (o: object) => api.post("/v1/orders", { data: { zone: "Inside Dhaka", ...o } });
+  await data(
+    await order({
+      name: "Rahim Uddin",
+      phone: "01712345678",
+      address: "House 1, Road 2, Dhanmondi",
+      items: [{ variant_id: variant("M"), quantity: 2 }],
+    }),
+  );
+  await data(
+    await order({
+      name: "Karim",
+      phone: "01812345678",
+      address: "Mirpur 10",
+      note: "Call before coming",
+      items: [{ variant_id: variant("L"), quantity: 1 }],
+    }),
+  );
+  const sent = await api.post("/v1/inquiries", {
+    data: { name: "Nadia", email: "nadia@example.com", message: "Do you ship to Sylhet?" },
+  });
+  expect(sent.ok(), await sent.text()).toBe(true); // no body
+});
+
+test.afterAll(() => api.dispose());
+
+test.beforeEach(async ({ page }) => {
+  // Reuse the API login instead of logging in again: login is rate limited per IP.
+  await page.context().addCookies((await api.storageState()).cookies);
+  errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+});
+
+test.afterEach(() => expect(errors).toEqual([]));
+
+test("staff work an order from the dashboard to cancelled", async ({ page }) => {
+  await page.goto("/");
+  const pending = page.getByRole("link", { name: /Pending/ });
+  await expect(pending).toContainText("2");
+  await pending.click();
+  await expect(page).toHaveURL(/\/orders\?status=pending$/);
+  await expect(page).toHaveTitle("Orders · Vodor Admin");
+
+  const rows = page.getByRole("main").getByRole("row"); // the header row too
+  await expect(rows).toHaveCount(3);
+  await page.getByLabel("Search orders").fill("Rahim");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(rows).toHaveCount(2);
+
+  // Filters live in the URL, so they survive a reload.
+  await page.reload();
+  await expect(page.getByLabel("Search orders")).toHaveValue("Rahim");
+  await expect(page.getByRole("button", { name: "pending" })).toHaveAttribute("aria-pressed", "true");
+  await expect(rows).toHaveCount(2);
+
+  await rows.getByRole("button", { name: /View order/ }).click();
+  const order = page.getByRole("dialog", { name: /Order #\d+/ });
+  await expect(order).toContainText("E2E Linen Shirt");
+  await expect(order).toContainText("Size: M");
+  await expect(order).toContainText("2 × ৳1,500 = ৳3,000");
+  await expect(order).toContainText("৳3,060");
+
+  await order.getByRole("button", { name: "Mark processing" }).click();
+  await expect(order.getByText("processing", { exact: true })).toBeVisible();
+  await expect(page.getByText("No orders match.")).toBeVisible(); // no longer pending
+
+  page.once("dialog", (d) => d.accept());
+  await order.getByRole("button", { name: "Cancel order" }).click();
+  await expect(order.getByText("cancelled", { exact: true })).toBeVisible();
+  await expect(order.getByRole("button", { name: /Mark/ })).toHaveCount(0); // final
+
+  await order.getByRole("button", { name: "Close" }).click();
+  await expect(order).toBeHidden();
+  await expect(page).not.toHaveURL(/id=/);
+
+  // Cancelling put the 2 shirts back.
+  const { variants } = await data(await api.get("/v1/admin/inventory?q=E2E Linen"));
+  expect(variants.find((v: { attrs: { Size: string } }) => v.attrs.Size === "M").stock).toBe(5);
+});
+
+test("staff edit a customer and open their order", async ({ page }) => {
+  await page.goto("/customers");
+  await page.getByLabel("Search customers").fill("01812");
+  await page.getByRole("button", { name: "Search" }).click();
+  const row = page.getByRole("row", { name: /01812345678/ });
+  await expect(row).toContainText("৳1,560");
+  await expect(page.getByRole("main").getByRole("row")).toHaveCount(2);
+
+  await row.getByRole("button", { name: "View Karim" }).click();
+  const customer = page.getByRole("dialog", { name: "Karim" });
+  await customer.getByLabel("Name").fill("Karim Mia");
+  await customer.getByRole("button", { name: "Save" }).click();
+  await expect(customer.getByRole("status")).toHaveText("Saved.");
+  await expect(customer.getByRole("heading", { name: "Karim Mia" })).toBeVisible();
+  await expect(row).toContainText("Karim Mia");
+
+  await customer.getByRole("link", { name: /^#\d+$/ }).click();
+  await expect(page).toHaveURL(/\/orders\?id=/);
+  const order = page.getByRole("dialog", { name: /Order #\d+/ });
+  await expect(order).toContainText("Call before coming");
+  await expect(order).toContainText("Size: L");
+});
+
+test("staff read and delete a contact message", async ({ page }) => {
+  await page.goto("/");
+  const unread = page.getByRole("link", { name: /Unread messages/ });
+  await expect(unread).toContainText("1");
+  await unread.click();
+  await expect(page).toHaveURL(/\/messages\?unread=true$/);
+
+  const message = page.getByRole("listitem", { name: "Message from Nadia" });
+  await expect(message).toContainText("Do you ship to Sylhet?");
+  await message.getByRole("button", { name: "Mark read" }).click();
+  await expect(page.getByText("No unread messages.")).toBeVisible();
+
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await expect(message.getByRole("button", { name: "Mark unread" })).toBeVisible();
+  page.once("dialog", (d) => d.accept());
+  await message.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("No messages yet.")).toBeVisible();
+});
+
+test("on a phone, each order is a card with labelled fields", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/orders");
+  const zone = page.getByRole("main").locator('td[data-label="Zone"]').first();
+  await expect(zone).toHaveText(/Dhaka/);
+  expect(await zone.evaluate((td) => getComputedStyle(td, "::before").content)).toBe('"Zone"');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

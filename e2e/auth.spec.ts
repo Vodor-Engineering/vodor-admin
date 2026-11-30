@@ -16,11 +16,32 @@ test("a logged-out visit is sent to the login page", async ({ page }) => {
 test("a wrong password shows an error and stays on login", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill(owner.email);
-  await page.getByLabel("Password").fill("wrong-password-1");
+  await page.getByLabel("Password", { exact: true }).fill("wrong-password-1");
   await page.getByRole("button", { name: "Log in" }).click();
   // Scoped to <main>: Next's route announcer is also role="alert".
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("Invalid email or password.");
   await expect(page).toHaveURL(/\/login$/);
+});
+
+test("the password can be shown, and remember me keeps the session for 30 days", async ({ page }) => {
+  await page.goto("/login");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill(owner.password);
+  const toggle = page.getByRole("button", { name: "Show password" });
+  await toggle.click();
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await toggle.click();
+  await expect(password).toHaveAttribute("type", "password");
+
+  await page.getByLabel("Email").fill(owner.email);
+  await page.getByLabel("Remember me").check();
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("heading", { name: `Welcome, ${owner.name}` })).toBeVisible();
+  const [session] = (await page.context().cookies("http://localhost:8080/v1/admin")).filter(
+    (c) => c.name === "vodor_admin",
+  );
+  expect(session.expires * 1000 - Date.now()).toBeGreaterThan(29 * 24 * 60 * 60 * 1000);
 });
 
 test("login survives a reload, and logout revokes the session", async ({ page, request }) => {
@@ -30,7 +51,7 @@ test("login survives a reload, and logout revokes the session", async ({ page, r
 
   await page.goto("/login");
   await page.getByLabel("Email").fill(owner.email);
-  await page.getByLabel("Password").fill(owner.password);
+  await page.getByLabel("Password", { exact: true }).fill(owner.password);
   await page.getByRole("button", { name: "Log in" }).click();
 
   const welcome = page.getByRole("heading", { name: `Welcome, ${owner.name}` });
@@ -42,6 +63,7 @@ test("login survives a reload, and logout revokes the session", async ({ page, r
     (c) => c.name === "vodor_admin",
   );
   expect(session?.httpOnly).toBe(true);
+  expect(session?.expires).toBe(-1); // no "remember me": gone when the browser closes
   expect(await page.evaluate(() => document.cookie)).not.toContain("vodor_admin");
 
   await page.reload();
