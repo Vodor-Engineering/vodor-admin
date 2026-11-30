@@ -53,10 +53,11 @@ export type Staff = {
   sections: string[];
 };
 
-export const login = (email: string, password: string) =>
+// remember: stay logged in on this device for 30 days, not just until the browser closes.
+export const login = (email: string, password: string, remember: boolean) =>
   api<{ staff: Staff }>("/v1/admin/auth/login", {
     method: "POST",
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, remember }),
   }).then((d) => d.staff);
 
 export const logout = () => api<null>("/v1/admin/auth/logout", { method: "POST" });
