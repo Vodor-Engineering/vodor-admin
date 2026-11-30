@@ -26,3 +26,27 @@ export const alertBox = "border-l-2 border-danger bg-danger-bg px-4 py-3 text-sm
 export const eyebrow = "text-[11px] font-medium uppercase tracking-[0.2em] text-sand-ink";
 
 export const pageTitle = "font-dosis text-3xl font-light tracking-wide text-ink";
+
+// Lists: <div className={tableBox}><table className={table}> with th / td cells.
+// relative: keeps the sr-only "Actions" header inside the scroll box, so it can't widen the page.
+// On phones each row is a card (card-table in globals.css): give every td but the
+// first (the card's title) and the actions cell a data-label with its column name.
+export const tableBox = "relative overflow-x-auto border border-line bg-surface max-md:border-0 max-md:bg-transparent";
+export const table = "card-table w-full text-left text-sm";
+export const th = "px-4 py-3 text-[11px] font-medium tracking-[0.12em] text-sand-ink uppercase";
+export const td = "px-4 py-4 align-middle";
+
+// A filter pill: a <button aria-pressed> that turns navy when pressed.
+export const filterPill =
+  "inline-flex h-9 cursor-pointer items-center rounded-full border border-ink/40 px-4 text-sm capitalize transition-colors hover:border-ink aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+
+export const badge = "inline-block rounded-full px-3 py-1 text-[11px] tracking-[0.08em] whitespace-nowrap uppercase";
+
+export const statusBadge = {
+  pending: `${badge} bg-sand text-sand-ink`,
+  processing: `${badge} border border-navy text-navy`,
+  completed: `${badge} bg-navy text-light`,
+  cancelled: `${badge} bg-danger-bg text-danger`,
+};
+
+export const sectionTitle = "font-dosis text-lg font-light tracking-[0.08em] uppercase";

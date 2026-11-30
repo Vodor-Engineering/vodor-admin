@@ -32,3 +32,52 @@ body {
 ::selection {
   background: var(--color-sand);
 }
+
+/* Lists on phones: one card per table row, each cell labelled from its
+   data-label. Cells without one (the title, the actions) show plainly. Plain
+   CSS outside Tailwind's layers, so it beats the cells' padding utilities. */
+@media (width < 48rem) {
+  .card-table,
+  .card-table tbody,
+  .card-table tr,
+  .card-table td {
+    display: block;
+  }
+  .card-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .card-table tr {
+    border: 1px solid var(--color-line);
+    background: var(--color-surface);
+    padding: 0.75rem 1rem;
+  }
+  .card-table tr + tr {
+    margin-top: 0.75rem;
+  }
+  .card-table td {
+    padding: 0.3rem 0;
+  }
+  .card-table td:first-child {
+    font-size: 1rem;
+  }
+  .card-table td[data-label] {
+    position: relative;
+    padding-left: 7rem;
+    white-space: normal;
+  }
+  .card-table td[data-label]::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 0;
+    top: 0.5rem;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-sand-ink);
+  }
+}

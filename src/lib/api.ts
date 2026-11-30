@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 
 // vodor-backend. Its session cookie is httpOnly, so this app never sees the token;
 // the browser sends it with every call because of credentials: "include".
@@ -14,7 +14,8 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+// The API's {data, error, meta} envelope, or null for a 204.
+async function request(path: string, init?: RequestInit) {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     credentials: "include",
@@ -24,8 +25,25 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     throw new ApiError(res.status, body?.error?.code ?? "http_error", body?.error?.message ?? res.statusText);
   }
-  return body?.data as T;
+  return body as { data?: unknown; meta?: unknown } | null;
 }
+
+export const api = <T>(path: string, init?: RequestInit) => request(path, init).then((b) => b?.data as T);
+
+export type PageMeta = { page: number; per_page: number; total: number };
+
+// A paged list: the data's fields plus meta.
+const apiPage = <T>(path: string) =>
+  request(path).then((b) => ({ ...(b?.data as T), meta: b?.meta as PageMeta }));
+
+// "?a=1&b=x" from the set values, or "".
+const qs = (params: Record<string, string | number | undefined>) => {
+  const s = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v) s.set(k, String(v));
+  return s.size ? `?${s}` : "";
+};
+
+const put = (body: unknown): RequestInit => ({ method: "PUT", body: JSON.stringify(body) });
 
 export type Staff = {
   id: string;
@@ -70,3 +88,107 @@ export const saveStaff = (input: StaffInput, id?: string) =>
   }).then((d) => d.staff);
 
 export const deleteStaff = (id: string) => api<null>(`/v1/admin/staff/${id}`, { method: "DELETE" });
+
+// Dashboard, orders, customers and contact messages. Money is whole taka.
+export type Dashboard = {
+  orders: Record<OrderStatus | "total" | "sales" | "revenue", number>;
+  products: { total: number; active: number };
+  stock: { out: number; low: number };
+  unread_inquiries: number;
+};
+
+export const dashboardQuery = queryOptions({
+  queryKey: ["dashboard"],
+  queryFn: () => api<Dashboard>("/v1/admin/dashboard"),
+});
+
+export const orderStatuses = ["pending", "processing", "completed", "cancelled"] as const;
+export type OrderStatus = (typeof orderStatuses)[number];
+
+export type Customer = { id: string; name: string; phone: string; address: string; created_at: string };
+
+export type OrderItem = {
+  id: string;
+  title: string;
+  attrs: Record<string, string>;
+  price: number;
+  quantity: number;
+};
+
+export type Order = {
+  id: string;
+  number: number;
+  customer_id: string;
+  status: OrderStatus;
+  name: string;
+  phone: string;
+  address: string;
+  zone: string;
+  note: string;
+  coupon_code: string;
+  subtotal: number;
+  discount: number;
+  shipping_fee: number;
+  total: number;
+  created_at: string;
+  items?: OrderItem[]; // only on a single order
+};
+
+export const ordersQuery = (f: { status?: string; q?: string; page?: number }) =>
+  queryOptions({
+    queryKey: ["orders", f],
+    queryFn: () => apiPage<{ orders: Order[] }>(`/v1/admin/orders${qs(f)}`),
+    placeholderData: keepPreviousData,
+  });
+
+export const orderQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["orders", id],
+    queryFn: () => api<{ order: Order }>(`/v1/admin/orders/${id}`).then((d) => d.order),
+  });
+
+export const setOrderStatus = (id: string, status: OrderStatus) =>
+  api<{ order: Order }>(`/v1/admin/orders/${id}/status`, put({ status })).then((d) => d.order);
+
+export type CustomerSummary = Customer & { orders: number; spent: number };
+
+export const customersQuery = (f: { q?: string; page?: number }) =>
+  queryOptions({
+    queryKey: ["customers", f],
+    queryFn: () => apiPage<{ customers: CustomerSummary[] }>(`/v1/admin/customers${qs(f)}`),
+    placeholderData: keepPreviousData,
+  });
+
+// A customer with a page of their orders, newest first.
+export const customerQuery = (id: string, page: number) =>
+  queryOptions({
+    queryKey: ["customers", id, page],
+    queryFn: () =>
+      apiPage<{ customer: Customer; orders: Order[] }>(`/v1/admin/customers/${id}${qs({ page, per_page: 10 })}`),
+    placeholderData: keepPreviousData,
+  });
+
+export const saveCustomer = (id: string, input: Pick<Customer, "name" | "phone" | "address">) =>
+  api<{ customer: Customer }>(`/v1/admin/customers/${id}`, put(input)).then((d) => d.customer);
+
+export type Inquiry = {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  message: string;
+  read: boolean;
+  created_at: string;
+};
+
+export const inquiriesQuery = (f: { unread?: boolean; page?: number }) =>
+  queryOptions({
+    queryKey: ["inquiries", f],
+    queryFn: () =>
+      apiPage<{ inquiries: Inquiry[] }>(`/v1/admin/inquiries${qs({ unread: f.unread ? "true" : "", page: f.page })}`),
+    placeholderData: keepPreviousData,
+  });
+
+export const setInquiryRead = (id: string, read: boolean) => api<null>(`/v1/admin/inquiries/${id}`, put({ read }));
+
+export const deleteInquiry = (id: string) => api<null>(`/v1/admin/inquiries/${id}`, { method: "DELETE" });

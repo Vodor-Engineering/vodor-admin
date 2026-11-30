@@ -1,16 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { meQuery } from "@/lib/api";
-import { eyebrow, pageTitle } from "@/lib/styles";
+import Link from "next/link";
+import LoadError from "@/components/load-error";
+import { dashboardQuery, meQuery, type Dashboard, type Staff } from "@/lib/api";
+import { taka } from "@/lib/format";
+import { eyebrow, pageTitle, sectionTitle } from "@/lib/styles";
 
-// Placeholder home: the section pages (and their nav) arrive in later steps.
 export default function Home() {
   const { data: me } = useQuery(meQuery);
   if (!me) return null; // the layout shows loading / redirects
 
   return (
-    <section className="flex max-w-4xl flex-col gap-10">
+    <section className="flex max-w-5xl flex-col gap-10">
       <header>
         <p className={eyebrow}>Dashboard</p>
         <h1 className={`${pageTitle} mt-2`}>Welcome, {me.name}</h1>
@@ -19,16 +21,91 @@ export default function Home() {
         </p>
       </header>
 
-      <div className="border border-line bg-surface p-6 md:p-8">
-        <h2 className="font-dosis text-lg font-light tracking-[0.08em] uppercase">Your sections</h2>
-        <ul className="mt-4 flex flex-wrap gap-2 text-sm">
-          {me.sections.map((s) => (
-            <li key={s} className="rounded-full bg-sand px-4 py-1.5 text-sand-ink capitalize">
-              {s}
-            </li>
-          ))}
-        </ul>
-      </div>
+      {me.sections.includes("dashboard") ? (
+        <Stats me={me} />
+      ) : (
+        <div className="border border-line bg-surface p-6 md:p-8">
+          <h2 className={sectionTitle}>Your sections</h2>
+          <ul className="mt-4 flex flex-wrap gap-2 text-sm">
+            {me.sections.map((s) => (
+              <li key={s} className="rounded-full bg-sand px-4 py-1.5 text-sand-ink capitalize">
+                {s}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
+  );
+}
+
+type Card = { label: string; value: string; note: string; href?: string };
+
+function Stats({ me }: { me: Staff }) {
+  const res = useQuery(dashboardQuery);
+  if (res.isPending) return <p className="text-sm text-sand-ink">Loading…</p>;
+  if (res.isError) return <LoadError error={res.error} retry={res.refetch} />;
+
+  const d: Dashboard = res.data;
+  // Only link to the pages this account can open.
+  const link = (section: string, href: string) => (me.sections.includes(section) ? href : undefined);
+  const groups: [string, Card[]][] = [
+    [
+      "To do",
+      [
+        { label: "Pending", value: `${d.orders.pending}`, note: "new orders to confirm", href: link("orders", "/orders?status=pending") },
+        { label: "Processing", value: `${d.orders.processing}`, note: "packed or out for delivery", href: link("orders", "/orders?status=processing") },
+        { label: "Unread messages", value: `${d.unread_inquiries}`, note: "from the contact form", href: link("customers", "/messages?unread=true") },
+      ],
+    ],
+    [
+      "All time",
+      [
+        { label: "Sales", value: taka(d.orders.sales), note: `${d.orders.total - d.orders.cancelled} orders, cancelled ones left out` },
+        { label: "Revenue", value: taka(d.orders.revenue), note: `cash collected from ${d.orders.completed} completed orders` },
+        { label: "Cancelled", value: `${d.orders.cancelled}`, note: "orders", href: link("orders", "/orders?status=cancelled") },
+      ],
+    ],
+    [
+      "Catalog",
+      [
+        { label: "Products", value: `${d.products.active}`, note: `on the shop, of ${d.products.total}` },
+        { label: "Out of stock", value: `${d.stock.out}`, note: "variants" },
+        { label: "Low stock", value: `${d.stock.low}`, note: "variants with 5 or fewer left" },
+      ],
+    ],
+  ];
+
+  return (
+    <div className="flex flex-col gap-8">
+      {groups.map(([title, cards]) => (
+        <div key={title}>
+          <h2 className={sectionTitle}>{title}</h2>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-3">
+            {cards.map((c) => {
+              const body = (
+                <>
+                  <span className="text-[11px] font-medium tracking-[0.12em] text-sand-ink uppercase">{c.label}</span>
+                  <span className="font-dosis text-3xl font-light text-ink">{c.value}</span>
+                  <span className="text-xs text-sand-ink">{c.note}</span>
+                </>
+              );
+              const box = "flex h-full flex-col gap-1 border border-line bg-surface p-5";
+              return (
+                <li key={c.label}>
+                  {c.href ? (
+                    <Link href={c.href} className={`${box} transition-colors hover:border-navy`}>
+                      {body}
+                    </Link>
+                  ) : (
+                    <div className={box}>{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }

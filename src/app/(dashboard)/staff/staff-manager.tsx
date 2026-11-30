@@ -3,11 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { meQuery, staffQuery, type StaffMember } from "@/lib/api";
-import { eyebrow, pageTitle, primaryButton, smallButton } from "@/lib/styles";
+import { eyebrow, pageTitle, primaryButton, smallButton, table, tableBox, td, th } from "@/lib/styles";
 import StaffForm from "./staff-form";
-
-const th = "px-4 py-3 text-[11px] font-medium tracking-[0.12em] text-sand-ink uppercase";
-const td = "px-4 py-4 align-middle";
 
 // shortcut: plain <table>, a shop has a handful of staff; move to TanStack Table
 // when lists need sorting or paging (products, orders).
@@ -51,9 +48,8 @@ export default function StaffManager() {
           Couldn&apos;t load staff. Retry
         </button>
       ) : (
-        // relative: keeps the sr-only "Actions" label inside the scroll box, so it can't widen the page.
-        <div className="relative overflow-x-auto border border-line bg-surface">
-          <table className="w-full text-left text-sm">
+        <div className={tableBox}>
+          <table className={table}>
             <thead className="border-b border-line">
               <tr>
                 {["Name", "Email", "Role", "Sections", "Status", "Last login"].map((h) => (
@@ -73,8 +69,8 @@ export default function StaffManager() {
                     {s.name}
                     {s.id === me.id && <span className="ml-2 text-xs font-light text-sand-ink">(you)</span>}
                   </td>
-                  <td className={td}>{s.email}</td>
-                  <td className={td}>
+                  <td data-label="Email" className={td}>{s.email}</td>
+                  <td data-label="Role" className={td}>
                     <span
                       className={`inline-block rounded-full px-3 py-1 text-[11px] tracking-[0.08em] uppercase ${
                         s.role === "owner" ? "bg-navy text-light" : "bg-sand text-sand-ink"
@@ -83,10 +79,13 @@ export default function StaffManager() {
                       {s.role}
                     </span>
                   </td>
-                  <td className={`${td} capitalize`}>
-                    {s.role === "owner" ? "All" : s.sections.join(", ") || "None"}
+                  <td data-label="Sections" className={td}>
+                    {/* inline-block: on phones the cell's label would otherwise count as the first word */}
+                    <span className="inline-block capitalize">
+                      {s.role === "owner" ? "All" : s.sections.join(", ") || "None"}
+                    </span>
                   </td>
-                  <td className={`${td} whitespace-nowrap`}>
+                  <td data-label="Status" className={`${td} whitespace-nowrap`}>
                     <span className="inline-flex items-center gap-2">
                       <span
                         aria-hidden
@@ -95,7 +94,7 @@ export default function StaffManager() {
                       {s.active ? "Active" : "Disabled"}
                     </span>
                   </td>
-                  <td className={`${td} whitespace-nowrap text-sand-ink`}>
+                  <td data-label="Last login" className={`${td} whitespace-nowrap text-sand-ink`}>
                     {s.last_login_at ? new Date(s.last_login_at).toLocaleString() : "Never"}
                   </td>
                   <td className={`${td} text-right`}>
