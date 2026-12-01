@@ -335,3 +335,50 @@ export const stockQuery = (f: { q?: string; level?: string; page?: number }) =>
 
 export const setStock = (variantId: string, stock: number) =>
   api<{ variant: Variant }>(`/v1/admin/inventory/${variantId}`, put({ stock })).then((d) => d.variant);
+
+// A discount code. Dates are instants (see dayStart in lib/format); null means no limit.
+export type Coupon = {
+  id: string;
+  code: string;
+  kind: "percent" | "fixed";
+  value: number; // percent off, or taka off
+  starts_at: string | null;
+  ends_at: string | null;
+  max_uses: number | null;
+  active: boolean;
+};
+export type CouponInput = Omit<Coupon, "id">;
+
+export const couponsQuery = queryOptions({
+  queryKey: ["coupons"],
+  queryFn: () => api<{ coupons: Coupon[] }>("/v1/admin/coupons").then((d) => d.coupons),
+});
+
+export const saveCoupon = (input: CouponInput, id?: string) =>
+  api<{ coupon: Coupon }>(id ? `/v1/admin/coupons/${id}` : "/v1/admin/coupons", {
+    method: id ? "PUT" : "POST",
+    body: JSON.stringify(input),
+  }).then((d) => d.coupon);
+
+export const deleteCoupon = (id: string) => api<null>(`/v1/admin/coupons/${id}`, { method: "DELETE" });
+
+// The shop's one settings row. Until it's saved the API returns empty defaults
+// and checkout stays closed.
+export type ShippingZone = { name: string; fee: number };
+export type StoreSettings = {
+  store_name: string;
+  phone: string;
+  email: string;
+  address: string;
+  checkout_open: boolean;
+  shipping_zones: ShippingZone[];
+};
+
+export const settingsQuery = queryOptions({
+  queryKey: ["settings"],
+  queryFn: () => api<{ settings: StoreSettings }>("/v1/admin/settings").then((d) => d.settings),
+});
+
+export const saveSettings = (input: StoreSettings) =>
+  api<{ settings: StoreSettings }>("/v1/admin/settings", put(input)).then((d) => d.settings);
+
