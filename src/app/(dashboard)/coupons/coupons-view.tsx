@@ -1,0 +1,290 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import LoadError from "@/components/load-error";
+import Modal from "@/components/modal";
+import { ApiError, couponsQuery, deleteCoupon, saveCoupon, type Coupon } from "@/lib/api";
+import { date, dayOf, dayStart, taka } from "@/lib/format";
+import {
+  alertBox,
+  badge,
+  eyebrow,
+  fieldLabel,
+  input,
+  pageTitle,
+  primaryButton,
+  secondaryButton,
+  smallButton,
+  table,
+  tableBox,
+  td,
+  th,
+  toggle,
+  toggleInput,
+  toggleLabel,
+} from "@/lib/styles";
+import { useUrlState } from "@/lib/use-url-state";
+
+// A coupon ends at the start of the day after its last day.
+const lastDay = (endsAt: string) => new Date(Date.parse(endsAt) - 1);
+
+const discount = (c: Coupon) => (c.kind === "percent" ? `${c.value}% off` : `${taka(c.value)} off`);
+
+const runs = (c: Coupon) => {
+  const from = c.starts_at && date(c.starts_at);
+  const to = c.ends_at && date(lastDay(c.ends_at));
+  return from && to ? `${from} to ${to}` : from ? `From ${from}` : to ? `Until ${to}` : "Any time";
+};
+
+const status = (c: Coupon, now: number) =>
+  !c.active
+    ? { label: "Off", style: "bg-sand text-sand-ink" }
+    : c.ends_at && now >= Date.parse(c.ends_at)
+      ? { label: "Ended", style: "bg-sand text-sand-ink" }
+      : c.starts_at && now < Date.parse(c.starts_at)
+        ? { label: "Scheduled", style: "border border-navy text-navy" }
+        : { label: "Active", style: "bg-navy text-light" };
+
+// ?id=new adds a coupon; ?id=<id> edits one.
+export default function CouponsView() {
+  const { params, set } = useUrlState();
+  const id = params.get("id");
+  const list = useQuery(couponsQuery);
+  const editing = list.data?.find((c) => c.id === id);
+  const [now] = useState(Date.now); // status as of opening the page
+
+  return (
+    <section className="flex max-w-5xl flex-col gap-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className={eyebrow}>Marketing</p>
+          <h1 className={`${pageTitle} mt-2`}>Coupons</h1>
+          <p className="mt-2 text-sm">Discount codes buyers type at checkout, newest first.</p>
+        </div>
+        <button type="button" onClick={() => set({ id: "new" })} className={primaryButton}>
+          Add coupon
+        </button>
+      </header>
+
+      {list.isPending ? (
+        <p className="text-sm text-sand-ink">Loading…</p>
+      ) : list.isError ? (
+        <LoadError error={list.error} retry={list.refetch} />
+      ) : list.data.length === 0 ? (
+        <p className="text-sm">No coupons yet.</p>
+      ) : (
+        <div className={tableBox}>
+          <table className={table}>
+            <thead className="border-b border-line">
+              <tr>
+                {["Code", "Discount", "Runs", "Max uses", "Status"].map((h) => (
+                  <th key={h} scope="col" className={th}>
+                    {h}
+                  </th>
+                ))}
+                <th scope="col" className={th}>
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.data.map((c) => {
+                const s = status(c, now);
+                return (
+                  <tr key={c.id} className="border-b border-line last:border-0">
+                    <td className={`${td} font-normal tracking-[0.06em]`}>{c.code}</td>
+                    <td data-label="Discount" className={td}>{discount(c)}</td>
+                    <td data-label="Runs" className={td}>{runs(c)}</td>
+                    <td data-label="Max uses" className={td}>{c.max_uses ?? "No limit"}</td>
+                    <td data-label="Status" className={td}>
+                      <span className={`${badge} ${s.style}`}>{s.label}</span>
+                    </td>
+                    <td className={`${td} text-right`}>
+                      <button type="button" onClick={() => set({ id: c.id })} className={smallButton}>
+                        Edit<span className="sr-only"> {c.code}</span>
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {(id === "new" || editing) && <CouponDialog key={id} coupon={editing ?? null} onClose={() => set({ id: null })} />}
+    </section>
+  );
+}
+
+function CouponDialog({ coupon, onClose }: { coupon: Coupon | null; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const title = coupon ? `Edit ${coupon.code}` : "Add coupon";
+  const [kind, setKind] = useState(coupon?.kind ?? "percent");
+
+  const done = () => {
+    queryClient.invalidateQueries({ queryKey: couponsQuery.queryKey });
+    onClose();
+  };
+  const save = useMutation({
+    mutationFn: (f: FormData) => {
+      const first = String(f.get("first_day"));
+      const last = String(f.get("last_day"));
+      const maxUses = String(f.get("max_uses"));
+      return saveCoupon(
+        {
+          code: String(f.get("code")),
+          kind,
+          value: Number(f.get("value")),
+          starts_at: first ? dayStart(first).toISOString() : null,
+          ends_at: last ? dayStart(last, 1).toISOString() : null, // through the whole last day
+          max_uses: maxUses ? Number(maxUses) : null,
+          active: f.get("active") === "on",
+        },
+        coupon?.id,
+      );
+    },
+    onSuccess: done,
+  });
+  const remove = useMutation({ mutationFn: deleteCoupon, onSuccess: done });
+  const error = save.error ?? remove.error;
+
+  return (
+    <Modal label={title} onClose={onClose}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate(new FormData(e.currentTarget));
+        }}
+        className="flex flex-col gap-6 p-6 md:p-8"
+      >
+        <h2 className="font-dosis text-2xl font-light tracking-wide">{title}</h2>
+        <label className="flex flex-col gap-2">
+          <span className={fieldLabel}>Code</span>
+          <input
+            name="code"
+            defaultValue={coupon?.code}
+            required
+            minLength={3}
+            maxLength={30}
+            pattern="[A-Za-z0-9_\-]+"
+            title="Letters, numbers, dashes or underscores, like EID10"
+            autoCapitalize="characters"
+            className={`${input} uppercase`}
+          />
+        </label>
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <fieldset className="flex flex-col gap-3">
+            <legend className={`${fieldLabel} mb-3`}>Discount</legend>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ["percent", "Percent"],
+                  ["fixed", "Taka"],
+                ] as const
+              ).map(([k, label]) => (
+                <label key={k} className={toggleLabel}>
+                  <input
+                    type="radio"
+                    name="kind"
+                    value={k}
+                    checked={kind === k}
+                    onChange={() => setKind(k)}
+                    className={toggleInput}
+                  />
+                  <span className={toggle}>{label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label className="flex flex-col gap-2">
+            <span className={fieldLabel}>{kind === "percent" ? "Percent off" : "Taka off"}</span>
+            <input
+              name="value"
+              type="number"
+              defaultValue={coupon?.value}
+              required
+              min={1}
+              max={kind === "percent" ? 100 : 10_000_000}
+              className={input}
+            />
+          </label>
+        </div>
+
+        <fieldset className="flex flex-col gap-3">
+          <legend className={`${fieldLabel} mb-2`}>Dates</legend>
+          <p className="text-xs text-sand-ink">
+            Optional. Dhaka time: the code works from the start of the first day to the end of the last.
+          </p>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <label className="flex flex-col gap-2">
+              <span className={fieldLabel}>First day</span>
+              <input
+                name="first_day"
+                type="date"
+                defaultValue={coupon?.starts_at ? dayOf(coupon.starts_at) : ""}
+                className={input}
+              />
+            </label>
+            <label className="flex flex-col gap-2">
+              <span className={fieldLabel}>Last day</span>
+              <input
+                name="last_day"
+                type="date"
+                defaultValue={coupon?.ends_at ? dayOf(lastDay(coupon.ends_at)) : ""}
+                className={input}
+              />
+            </label>
+          </div>
+        </fieldset>
+
+        <label className="flex flex-col gap-2 sm:w-1/2 sm:pr-2.5">
+          <span className={fieldLabel}>Max uses</span>
+          <input
+            name="max_uses"
+            type="number"
+            defaultValue={coupon?.max_uses ?? ""}
+            min={1}
+            placeholder="No limit"
+            className={input}
+          />
+          <span className="text-xs text-sand-ink">Every order that isn&apos;t cancelled counts as a use.</span>
+        </label>
+
+        <label className="flex items-center gap-3 text-sm">
+          <input type="checkbox" name="active" defaultChecked={coupon?.active ?? true} className="size-4 accent-navy" />
+          On (buyers can use it)
+        </label>
+
+        {error && (
+          <p role="alert" className={alertBox}>
+            {error instanceof ApiError ? error.message : "Can't reach the server. Try again."}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
+          <button type="submit" disabled={save.isPending} className={primaryButton}>
+            {save.isPending ? "Saving…" : "Save"}
+          </button>
+          <button type="button" onClick={(e) => e.currentTarget.closest("dialog")?.close()} className={secondaryButton}>
+            Cancel
+          </button>
+          {coupon && (
+            <button
+              type="button"
+              disabled={remove.isPending}
+              onClick={() => {
+                if (confirm(`Delete ${coupon.code}? Buyers can't use it any more; past orders keep their discount.`))
+                  remove.mutate(coupon.id);
+              }}
+              className="ml-auto cursor-pointer text-sm text-danger underline-offset-4 hover:underline disabled:opacity-50"
+            >
+              Delete
+            </button>
+          )}
+        </div>
+      </form>
+    </Modal>
+  );
+}

@@ -61,8 +61,8 @@ function Stats({ me }: { me: Staff }) {
     [
       "All time",
       [
-        { label: "Sales", value: taka(d.orders.sales), note: `${d.orders.total - d.orders.cancelled} orders, cancelled ones left out` },
-        { label: "Revenue", value: taka(d.orders.revenue), note: `cash collected from ${d.orders.completed} completed orders` },
+        { label: "Sales", value: taka(d.orders.sales), note: `${d.orders.total - d.orders.cancelled} orders, cancelled ones left out`, href: link("reports", "/reports") },
+        { label: "Revenue", value: taka(d.orders.revenue), note: `cash collected from ${d.orders.completed} completed orders`, href: link("reports", "/reports") },
         { label: "Cancelled", value: `${d.orders.cancelled}`, note: "orders", href: link("orders", "/orders?status=cancelled") },
       ],
     ],

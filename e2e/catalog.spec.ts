@@ -81,6 +81,7 @@ test("staff add a category and a product with options and stock", async ({ page 
   const bold = form.getByRole("button", { name: "Bold" });
   await bold.click();
   await expect(bold).toHaveAttribute("aria-pressed", "true");
+  await expect(description).toBeFocused(); // TipTap gives focus back a frame after the click
   await page.keyboard.type("cotton");
 
   await form.getByLabel("On the shop").check();
