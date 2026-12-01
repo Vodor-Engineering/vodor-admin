@@ -8,6 +8,11 @@ import { isUnauthenticated, logout, meQuery } from "@/lib/api";
 
 const sectionLinks = [
   { href: "/orders", label: "Orders", section: "orders" },
+  { href: "/products", label: "Products", section: "products" },
+  { href: "/inventory", label: "Inventory", section: "inventory" },
+  { href: "/categories", label: "Categories", section: "categories" },
+  { href: "/banners", label: "Banners", section: "content" },
+  { href: "/pages", label: "Pages", section: "content" },
   { href: "/customers", label: "Customers", section: "customers" },
   { href: "/messages", label: "Messages", section: "customers" }, // the API files the contact form under customers
 ];

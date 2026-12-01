@@ -10,3 +10,10 @@ export const attrsLabel = (attrs: Record<string, string>) =>
   Object.entries(attrs)
     .map(([k, v]) => `${k}: ${v}`)
     .join(" · ");
+
+// "Linen Shirt (Navy)" → "linen-shirt-navy", the API's slug format.
+export const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");

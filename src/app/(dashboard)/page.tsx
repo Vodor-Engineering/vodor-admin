@@ -69,9 +69,9 @@ function Stats({ me }: { me: Staff }) {
     [
       "Catalog",
       [
-        { label: "Products", value: `${d.products.active}`, note: `on the shop, of ${d.products.total}` },
-        { label: "Out of stock", value: `${d.stock.out}`, note: "variants" },
-        { label: "Low stock", value: `${d.stock.low}`, note: "variants with 5 or fewer left" },
+        { label: "Products", value: `${d.products.active}`, note: `on the shop, of ${d.products.total}`, href: link("products", "/products") },
+        { label: "Out of stock", value: `${d.stock.out}`, note: "variants", href: link("inventory", "/inventory?level=out") },
+        { label: "Low stock", value: `${d.stock.low}`, note: "variants with 5 or fewer left", href: link("inventory", "/inventory?level=low") },
       ],
     ],
   ];

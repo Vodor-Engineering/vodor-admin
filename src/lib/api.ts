@@ -19,7 +19,8 @@ async function request(path: string, init?: RequestInit) {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     credentials: "include",
-    headers: init?.body ? { "Content-Type": "application/json", ...init.headers } : init?.headers,
+    // A FormData body sets its own multipart Content-Type.
+    headers: typeof init?.body === "string" ? { "Content-Type": "application/json", ...init.headers } : init?.headers,
   });
   const body = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {
@@ -193,3 +194,144 @@ export const inquiriesQuery = (f: { unread?: boolean; page?: number }) =>
 export const setInquiryRead = (id: string, read: boolean) => api<null>(`/v1/admin/inquiries/${id}`, put({ read }));
 
 export const deleteInquiry = (id: string) => api<null>(`/v1/admin/inquiries/${id}`, { method: "DELETE" });
+
+// Catalog: categories, products with their variants, and stock.
+export type Category = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  image: string;
+  position: number;
+};
+export type CategoryInput = Omit<Category, "id">;
+
+// The public list (same rows and order as the admin one), so staff with the
+// products section but not categories can still pick a product's category.
+export const categoriesQuery = queryOptions({
+  queryKey: ["categories"],
+  queryFn: () => api<{ categories: Category[] }>("/v1/categories").then((d) => d.categories),
+});
+
+export const saveCategory = (input: CategoryInput, id?: string) =>
+  api<{ category: Category }>(id ? `/v1/admin/categories/${id}` : "/v1/admin/categories", {
+    method: id ? "PUT" : "POST",
+    body: JSON.stringify(input),
+  }).then((d) => d.category);
+
+export const deleteCategory = (id: string) => api<null>(`/v1/admin/categories/${id}`, { method: "DELETE" });
+
+// Stores a WebP (see lib/webp) in the media bucket and returns its public URL.
+export const uploadImage = (folder: "products" | "categories" | "banners", webp: Blob) => {
+  const form = new FormData();
+  form.append("file", webp, "image.webp");
+  return api<{ url: string }>(`/v1/admin/uploads/${folder}`, { method: "POST", body: form }).then((d) => d.url);
+};
+
+// Home page slides. The admin list has the hidden ones too, in display order.
+export type Banner = {
+  id: string;
+  image: string;
+  title: string;
+  text: string;
+  link: string;
+  position: number;
+  active: boolean;
+};
+export type BannerInput = Omit<Banner, "id">;
+
+export const bannersQuery = queryOptions({
+  queryKey: ["banners"],
+  queryFn: () => api<{ banners: Banner[] }>("/v1/admin/banners").then((d) => d.banners),
+});
+
+export const saveBanner = (input: BannerInput, id?: string) =>
+  api<{ banner: Banner }>(id ? `/v1/admin/banners/${id}` : "/v1/admin/banners", {
+    method: id ? "PUT" : "POST",
+    body: JSON.stringify(input),
+  }).then((d) => d.banner);
+
+export const deleteBanner = (id: string) => api<null>(`/v1/admin/banners/${id}`, { method: "DELETE" });
+
+// A text page of the shop (policy, faq...): titled sections whose body is HTML.
+export type PageSection = { title: string; body: string };
+export type SitePage = { id: string; slug: string; title: string; sections: PageSection[] };
+export type SitePageInput = Omit<SitePage, "id">;
+
+export const pagesQuery = queryOptions({
+  queryKey: ["pages"],
+  queryFn: () => api<{ pages: SitePage[] }>("/v1/admin/pages").then((d) => d.pages),
+});
+
+export const savePage = (input: SitePageInput, id?: string) =>
+  api<{ page: SitePage }>(id ? `/v1/admin/pages/${id}` : "/v1/admin/pages", {
+    method: id ? "PUT" : "POST",
+    body: JSON.stringify(input),
+  }).then((d) => d.page);
+
+export const deletePage = (id: string) => api<null>(`/v1/admin/pages/${id}`, { method: "DELETE" });
+
+export type ProductOption = { name: string; values: string[] };
+export type Variant = { id: string; attrs: Record<string, string>; stock: number };
+
+export type Product = {
+  id: string;
+  category_id: string | null;
+  category?: Category;
+  title: string;
+  slug: string;
+  description: string; // HTML
+  price: number;
+  options: ProductOption[];
+  images: string[];
+  active: boolean;
+  featured: boolean;
+  variants: Variant[];
+  created_at: string;
+};
+
+// stock null keeps a saved variant's stock (a new one starts at 0), so saving a
+// form opened before a sale can't undo it.
+export type ProductInput = Omit<Product, "id" | "category" | "variants" | "created_at"> & {
+  variants: { attrs: Record<string, string>; stock: number | null }[];
+};
+
+export const productsQuery = (f: { q?: string; page?: number }) =>
+  queryOptions({
+    queryKey: ["products", f],
+    queryFn: () => apiPage<{ products: Product[] }>(`/v1/admin/products${qs(f)}`),
+    placeholderData: keepPreviousData,
+  });
+
+export const productQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["products", id],
+    queryFn: () => api<{ product: Product }>(`/v1/admin/products/${id}`).then((d) => d.product),
+  });
+
+export const saveProduct = (input: ProductInput, id?: string) =>
+  api<{ product: Product }>(id ? `/v1/admin/products/${id}` : "/v1/admin/products", {
+    method: id ? "PUT" : "POST",
+    body: JSON.stringify(input),
+  }).then((d) => d.product);
+
+export const deleteProduct = (id: string) => api<null>(`/v1/admin/products/${id}`, { method: "DELETE" });
+
+export type StockRow = {
+  variant_id: string;
+  product_id: string;
+  title: string;
+  attrs: Record<string, string>;
+  stock: number;
+  active: boolean; // the product is on the shop
+};
+
+export const stockQuery = (f: { q?: string; level?: string; page?: number }) =>
+  queryOptions({
+    queryKey: ["stock", f],
+    queryFn: () => apiPage<{ variants: StockRow[] }>(`/v1/admin/inventory${qs(f)}`),
+    placeholderData: keepPreviousData,
+  });
+
+export const setStock = (variantId: string, stock: number) =>
+  api<{ variant: Variant }>(`/v1/admin/inventory/${variantId}`, put({ stock })).then((d) => d.variant);

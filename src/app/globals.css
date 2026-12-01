@@ -81,3 +81,28 @@ body {
     color: var(--color-sand-ink);
   }
 }
+
+/* The rich text editor, laid out like the shop's product description (.pdesc). */
+.rich-text p,
+.rich-text ul {
+  margin: 0.75rem 0;
+}
+.rich-text > :first-child {
+  margin-top: 0;
+}
+.rich-text > :last-child {
+  margin-bottom: 0;
+}
+.rich-text ul {
+  padding-left: 1.5rem;
+  list-style: disc;
+}
+.rich-text li + li {
+  margin-top: 0.25rem;
+}
+.rich-text li p {
+  margin: 0;
+}
+.rich-text strong {
+  font-weight: 600;
+}
