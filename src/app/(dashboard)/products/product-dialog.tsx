@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import ConfirmDialog from "@/components/confirm-dialog";
 import ImagePicker from "@/components/image-picker";
 import LoadError from "@/components/load-error";
 import Modal from "@/components/modal";
@@ -58,6 +59,7 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
   const [description, setDescription] = useState(p?.description ?? "");
   const [images, setImages] = useState(p?.images ?? []);
   const [uploading, setUploading] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   // Values as typed, comma-separated.
   const [options, setOptions] = useState(() => (p?.options ?? []).map((o) => ({ name: o.name, values: o.values.join(", ") })));
   // Only the stock counts staff changed. The rest are sent as null, which keeps the
@@ -261,13 +263,21 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
           <button
             type="button"
             disabled={remove.isPending}
-            onClick={() => {
-              if (confirm(`Delete ${p.title}? It leaves the shop; past orders keep their copy.`)) remove.mutate(p.id);
-            }}
+            onClick={() => setConfirming(true)}
             className="ml-auto cursor-pointer text-sm text-red-600 underline-offset-4 hover:underline disabled:opacity-50"
           >
             Delete
           </button>
+        )}
+        {p && confirming && (
+          <ConfirmDialog
+            title={`Delete ${p.title}?`}
+            action="Delete"
+            onConfirm={() => remove.mutate(p.id)}
+            onClose={() => setConfirming(false)}
+          >
+            It leaves the shop; past orders keep their copy.
+          </ConfirmDialog>
         )}
       </div>
     </form>

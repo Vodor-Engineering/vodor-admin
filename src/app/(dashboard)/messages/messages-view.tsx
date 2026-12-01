@@ -1,6 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import ConfirmDialog from "@/components/confirm-dialog";
 import LoadError from "@/components/load-error";
 import Pager from "@/components/pager";
 import { ApiError, deleteInquiry, inquiriesQuery, setInquiryRead, type Inquiry } from "@/lib/api";
@@ -68,6 +70,7 @@ function Message({ m }: { m: Inquiry }) {
   const toggle = useMutation({ mutationFn: () => setInquiryRead(m.id, !m.read), onSuccess: refresh });
   const remove = useMutation({ mutationFn: () => deleteInquiry(m.id), onSuccess: refresh });
   const error = toggle.error ?? remove.error;
+  const [confirming, setConfirming] = useState(false);
 
   return (
     <li
@@ -104,13 +107,19 @@ function Message({ m }: { m: Inquiry }) {
         <button
           type="button"
           disabled={remove.isPending}
-          onClick={() => {
-            if (confirm(`Delete the message from ${m.name}?`)) remove.mutate();
-          }}
+          onClick={() => setConfirming(true)}
           className="cursor-pointer text-xs text-red-600 underline-offset-4 hover:underline disabled:opacity-50"
         >
           Delete
         </button>
+        {confirming && (
+          <ConfirmDialog
+            title={`Delete the message from ${m.name}?`}
+            action="Delete"
+            onConfirm={() => remove.mutate()}
+            onClose={() => setConfirming(false)}
+          />
+        )}
       </div>
     </li>
   );

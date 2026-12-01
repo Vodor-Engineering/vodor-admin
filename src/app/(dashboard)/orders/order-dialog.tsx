@@ -1,7 +1,9 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import Link from "next/link";
+import ConfirmDialog from "@/components/confirm-dialog";
 import LoadError from "@/components/load-error";
 import Modal from "@/components/modal";
 import { ApiError, meQuery, orderQuery, setOrderStatus, type Order, type OrderStatus } from "@/lib/api";
@@ -46,6 +48,7 @@ export default function OrderDialog({ id, onClose }: { id: string; onClose: () =
 function OrderDetails({ o }: { o: Order }) {
   const queryClient = useQueryClient();
   const { data: me } = useQuery(meQuery);
+  const [confirming, setConfirming] = useState(false);
   const move = useMutation({
     mutationFn: (s: OrderStatus) => setOrderStatus(o.id, s),
     onSuccess: (saved) => {
@@ -136,17 +139,24 @@ function OrderDetails({ o }: { o: Order }) {
               key={s}
               type="button"
               disabled={move.isPending}
-              onClick={() => {
-                if (s !== "cancelled" || confirm(`Cancel order #${o.number}? Its items go back in stock.`)) {
-                  move.mutate(s);
-                }
-              }}
+              onClick={() => (s === "cancelled" ? setConfirming(true) : move.mutate(s))}
               className={s === "cancelled" ? dangerButton : primaryButton}
             >
               {actionLabel[s]}
             </button>
           ))}
         </div>
+      )}
+      {confirming && (
+        <ConfirmDialog
+          title={`Cancel order #${o.number}?`}
+          action="Cancel order"
+          keep="Keep order"
+          onConfirm={() => move.mutate("cancelled")}
+          onClose={() => setConfirming(false)}
+        >
+          Its items go back in stock.
+        </ConfirmDialog>
       )}
     </>
   );

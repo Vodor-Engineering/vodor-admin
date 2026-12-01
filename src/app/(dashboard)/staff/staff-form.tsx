@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import ConfirmDialog from "@/components/confirm-dialog";
 import { ApiError, deleteStaff, meQuery, saveStaff, staffQuery, type Staff, type StaffMember } from "@/lib/api";
 import {
   alertBox,
@@ -28,6 +29,7 @@ export default function StaffForm({ member, me, allSections, onDone }: Props) {
   // The API refuses these for your own account, so the form doesn't offer them.
   const isSelf = member?.id === me.id;
   const [role, setRole] = useState(member?.role ?? "staff");
+  const [confirming, setConfirming] = useState(false);
   const title = member ? `Edit ${member.name}` : "Add staff";
 
   useEffect(() => {
@@ -60,7 +62,7 @@ export default function StaffForm({ member, me, allSections, onDone }: Props) {
   return (
     <dialog
       ref={dialog}
-      onClose={onDone}
+      onClose={(e) => e.target === e.currentTarget && onDone()} // not the nested ConfirmDialog's close
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-lg border bg-background text-foreground shadow-lg backdrop:bg-black/50"
     >
       <form
@@ -167,13 +169,21 @@ export default function StaffForm({ member, me, allSections, onDone }: Props) {
             <button
               type="button"
               disabled={remove.isPending}
-              onClick={() => {
-                if (confirm(`Delete ${member.name}? They are signed out at once.`)) remove.mutate(member.id);
-              }}
+              onClick={() => setConfirming(true)}
               className="ml-auto cursor-pointer text-sm text-red-600 underline-offset-4 hover:underline disabled:opacity-50"
             >
               Delete
             </button>
+          )}
+          {member && confirming && (
+            <ConfirmDialog
+              title={`Delete ${member.name}?`}
+              action="Delete"
+              onConfirm={() => remove.mutate(member.id)}
+              onClose={() => setConfirming(false)}
+            >
+              They are signed out at once.
+            </ConfirmDialog>
           )}
         </div>
       </form>

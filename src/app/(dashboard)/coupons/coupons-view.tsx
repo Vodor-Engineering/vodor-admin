@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import ConfirmDialog from "@/components/confirm-dialog";
 import LoadError from "@/components/load-error";
 import Modal from "@/components/modal";
 import { ApiError, couponsQuery, deleteCoupon, saveCoupon, type Coupon } from "@/lib/api";
@@ -122,6 +123,7 @@ function CouponDialog({ coupon, onClose }: { coupon: Coupon | null; onClose: () 
   const queryClient = useQueryClient();
   const title = coupon ? `Edit ${coupon.code}` : "Add coupon";
   const [kind, setKind] = useState(coupon?.kind ?? "percent");
+  const [confirming, setConfirming] = useState(false);
 
   const done = () => {
     queryClient.invalidateQueries({ queryKey: couponsQuery.queryKey });
@@ -274,14 +276,21 @@ function CouponDialog({ coupon, onClose }: { coupon: Coupon | null; onClose: () 
             <button
               type="button"
               disabled={remove.isPending}
-              onClick={() => {
-                if (confirm(`Delete ${coupon.code}? Buyers can't use it any more; past orders keep their discount.`))
-                  remove.mutate(coupon.id);
-              }}
+              onClick={() => setConfirming(true)}
               className="ml-auto cursor-pointer text-sm text-red-600 underline-offset-4 hover:underline disabled:opacity-50"
             >
               Delete
             </button>
+          )}
+          {coupon && confirming && (
+            <ConfirmDialog
+              title={`Delete ${coupon.code}?`}
+              action="Delete"
+              onConfirm={() => remove.mutate(coupon.id)}
+              onClose={() => setConfirming(false)}
+            >
+              Buyers can&apos;t use it any more; past orders keep their discount.
+            </ConfirmDialog>
           )}
         </div>
       </form>

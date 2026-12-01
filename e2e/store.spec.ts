@@ -92,8 +92,8 @@ test("staff add a dated coupon, change it, turn it off, then delete it", async (
   expect((await coupon()).active).toBe(false);
 
   await row.getByRole("button", { name: "Edit E2E-EID10" }).click();
-  page.once("dialog", (d) => d.accept());
   await edit.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog", { name: /^Delete / }).getByRole("button", { name: "Delete" }).click();
   await expect(row).toHaveCount(0);
   expect(await coupon()).toBeUndefined();
 });

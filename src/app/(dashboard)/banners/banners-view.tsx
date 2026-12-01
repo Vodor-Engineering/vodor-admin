@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import ConfirmDialog from "@/components/confirm-dialog";
 import ImagePicker from "@/components/image-picker";
 import LoadError from "@/components/load-error";
 import Modal from "@/components/modal";
@@ -103,6 +104,7 @@ function BannerDialog({ banner, onClose }: { banner: Banner | null; onClose: () 
   const title = banner ? `Edit ${banner.title || "banner"}` : "Add banner";
   const [image, setImage] = useState(banner?.image ? [banner.image] : []);
   const [uploading, setUploading] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const done = () => {
     queryClient.invalidateQueries({ queryKey: bannersQuery.queryKey });
@@ -185,13 +187,19 @@ function BannerDialog({ banner, onClose }: { banner: Banner | null; onClose: () 
             <button
               type="button"
               disabled={remove.isPending}
-              onClick={() => {
-                if (confirm(`Delete ${banner.title || "this banner"}?`)) remove.mutate(banner.id);
-              }}
+              onClick={() => setConfirming(true)}
               className="ml-auto cursor-pointer text-sm text-red-600 underline-offset-4 hover:underline disabled:opacity-50"
             >
               Delete
             </button>
+          )}
+          {banner && confirming && (
+            <ConfirmDialog
+              title={`Delete ${banner.title || "this banner"}?`}
+              action="Delete"
+              onConfirm={() => remove.mutate(banner.id)}
+              onClose={() => setConfirming(false)}
+            />
           )}
         </div>
       </form>

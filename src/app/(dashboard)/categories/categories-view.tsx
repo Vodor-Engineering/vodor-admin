@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import ConfirmDialog from "@/components/confirm-dialog";
 import ImagePicker from "@/components/image-picker";
 import LoadError from "@/components/load-error";
 import Modal from "@/components/modal";
@@ -97,6 +98,7 @@ function CategoryDialog({ category, onClose }: { category: Category | null; onCl
   const [slugTyped, setSlugTyped] = useState(!!category);
   const [image, setImage] = useState(category?.image ? [category.image] : []);
   const [uploading, setUploading] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const done = () => {
     queryClient.invalidateQueries({ queryKey: categoriesQuery.queryKey });
@@ -194,13 +196,21 @@ function CategoryDialog({ category, onClose }: { category: Category | null; onCl
             <button
               type="button"
               disabled={remove.isPending}
-              onClick={() => {
-                if (confirm(`Delete ${category.name}? Its products stay, without a category.`)) remove.mutate(category.id);
-              }}
+              onClick={() => setConfirming(true)}
               className="ml-auto cursor-pointer text-sm text-red-600 underline-offset-4 hover:underline disabled:opacity-50"
             >
               Delete
             </button>
+          )}
+          {category && confirming && (
+            <ConfirmDialog
+              title={`Delete ${category.name}?`}
+              action="Delete"
+              onConfirm={() => remove.mutate(category.id)}
+              onClose={() => setConfirming(false)}
+            >
+              Its products stay, without a category.
+            </ConfirmDialog>
           )}
         </div>
       </form>

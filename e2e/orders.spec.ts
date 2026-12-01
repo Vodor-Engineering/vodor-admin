@@ -110,8 +110,8 @@ test("staff work an order from the dashboard to cancelled", async ({ page }) => 
   await expect(order.getByText("processing", { exact: true })).toBeVisible();
   await expect(page.getByText("No orders match.")).toBeVisible(); // no longer pending
 
-  page.once("dialog", (d) => d.accept());
   await order.getByRole("button", { name: "Cancel order" }).click();
+  await page.getByRole("dialog", { name: /^Cancel order/ }).getByRole("button", { name: "Cancel order" }).click();
   await expect(order.getByText("cancelled", { exact: true })).toBeVisible();
   await expect(order.getByRole("button", { name: /Mark/ })).toHaveCount(0); // final
 
@@ -161,8 +161,8 @@ test("staff read and delete a contact message", async ({ page }) => {
 
   await page.getByRole("button", { name: "All", exact: true }).click();
   await expect(message.getByRole("button", { name: "Mark unread" })).toBeVisible();
-  page.once("dialog", (d) => d.accept());
   await message.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog", { name: /^Delete / }).getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("No messages yet.")).toBeVisible();
 });
 

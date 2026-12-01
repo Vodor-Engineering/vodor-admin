@@ -152,15 +152,15 @@ test("editing keeps counts it didn't touch, then the category and product are de
 
   await page.goto("/categories");
   await page.getByRole("button", { name: "Edit E2E Tees" }).click();
-  page.once("dialog", (d) => d.accept());
   await page.getByRole("dialog", { name: "Edit E2E Tees" }).getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog", { name: /^Delete / }).getByRole("button", { name: "Delete" }).click();
   await expect(page.getByRole("row", { name: /E2E Tees/ })).toHaveCount(0);
 
   await page.goto("/products?q=E2E Catalog");
   const row = page.getByRole("row", { name: /E2E Catalog Tee/ });
   await expect(row.getByRole("cell").nth(1)).toHaveText("None"); // uncategorised
   await row.getByRole("button", { name: "Edit E2E Catalog Tee" }).click();
-  page.once("dialog", (d) => d.accept());
   await page.getByRole("dialog", { name: "Edit E2E Catalog Tee" }).getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog", { name: /^Delete / }).getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("No products match.")).toBeVisible();
 });
