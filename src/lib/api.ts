@@ -98,6 +98,8 @@ export type Dashboard = {
   products: { total: number; active: number };
   stock: { out: number; low: number };
   unread_inquiries: number;
+  today: SalesTotals; // orders placed since midnight, Dhaka time
+  month: SalesTotals; // ...and since the 1st
 };
 
 export const dashboardQuery = queryOptions({

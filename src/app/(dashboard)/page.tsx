@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import LoadError from "@/components/load-error";
 import { dashboardQuery, meQuery, type Dashboard, type Staff } from "@/lib/api";
-import { taka } from "@/lib/format";
+import { dayOf, taka } from "@/lib/format";
 import { eyebrow, pageTitle, sectionTitle } from "@/lib/styles";
 
 export default function Home() {
@@ -49,6 +49,7 @@ function Stats({ me }: { me: Staff }) {
   const d: Dashboard = res.data;
   // Only link to the pages this account can open.
   const link = (section: string, href: string) => (me.sections.includes(section) ? href : undefined);
+  const today = dayOf(new Date()); // YYYY-MM-DD in Dhaka
   const groups: [string, Card[]][] = [
     [
       "To do",
@@ -56,6 +57,13 @@ function Stats({ me }: { me: Staff }) {
         { label: "Pending", value: `${d.orders.pending}`, note: "new orders to confirm", href: link("orders", "/orders?status=pending") },
         { label: "Processing", value: `${d.orders.processing}`, note: "packed or out for delivery", href: link("orders", "/orders?status=processing") },
         { label: "Unread messages", value: `${d.unread_inquiries}`, note: "from the contact form", href: link("customers", "/messages?unread=true") },
+      ],
+    ],
+    [
+      "Sales",
+      [
+        { label: "Today", value: taka(d.today.sales), note: `${d.today.orders} orders, cancelled ones left out`, href: link("reports", `/reports?from=${today}&to=${today}`) },
+        { label: "This month", value: taka(d.month.sales), note: `${d.month.orders} orders, ${taka(d.month.revenue)} collected`, href: link("reports", `/reports?from=${today.slice(0, 8)}01&to=${today}`) },
       ],
     ],
     [

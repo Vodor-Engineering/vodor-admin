@@ -84,6 +84,13 @@ test("staff work an order from the dashboard to cancelled", async ({ page }) => 
   await page.goto("/");
   const pending = page.getByRole("link", { name: /Pending/ });
   await expect(pending).toContainText("2");
+  // Both orders were placed today: ৳3,060 + ৳1,560.
+  for (const name of [/^Today/, /^This month/]) {
+    const card = page.getByRole("link", { name });
+    await expect(card).toContainText("৳4,620");
+    await expect(card).toContainText("2 orders");
+    await expect(card).toHaveAttribute("href", /^\/reports\?from=\d{4}-\d\d-\d\d&to=\d{4}-\d\d-\d\d$/);
+  }
   await pending.click();
   await expect(page).toHaveURL(/\/orders\?status=pending$/);
   await expect(page).toHaveTitle("Orders · Vodor Admin");
