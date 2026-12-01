@@ -300,7 +300,8 @@ export type ProductInput = Omit<Product, "id" | "category" | "variants" | "creat
   variants: { attrs: Record<string, string>; stock: number | null }[];
 };
 
-export const productsQuery = (f: { q?: string; page?: number }) =>
+// category: an id or "none"; status: "active" or "hidden"; stock: "out".
+export const productsQuery = (f: { q?: string; category?: string; status?: string; stock?: string; page?: number }) =>
   queryOptions({
     queryKey: ["products", f],
     queryFn: () => apiPage<{ products: Product[] }>(`/v1/admin/products${qs(f)}`),

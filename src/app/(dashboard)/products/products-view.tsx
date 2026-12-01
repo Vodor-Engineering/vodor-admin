@@ -4,18 +4,29 @@ import { useQuery } from "@tanstack/react-query";
 import LoadError from "@/components/load-error";
 import Pager from "@/components/pager";
 import SearchBox from "@/components/search-box";
-import { productsQuery } from "@/lib/api";
+import { categoriesQuery, productsQuery } from "@/lib/api";
 import { taka } from "@/lib/format";
-import { badge, eyebrow, pageTitle, primaryButton, smallButton, table, tableBox, td, th } from "@/lib/styles";
+import { badge, eyebrow, filterPill, input, pageTitle, primaryButton, smallButton, table, tableBox, td, th } from "@/lib/styles";
 import { useUrlState } from "@/lib/use-url-state";
 import ProductDialog from "./product-dialog";
 
-// ?q and ?page filter the list; ?id=new adds a product, ?id=<id> edits one.
+const statuses = [
+  ["All", ""],
+  ["On shop", "active"],
+  ["Draft", "hidden"],
+] as const;
+
+// ?q, ?category, ?status, ?stock and ?page filter the list; ?id=new adds a
+// product, ?id=<id> edits one.
 export default function ProductsView() {
   const { params, page, set } = useUrlState();
   const q = params.get("q") ?? "";
+  const category = params.get("category") ?? "";
+  const status = params.get("status") ?? "";
+  const stock = params.get("stock") ?? "";
   const id = params.get("id");
-  const list = useQuery(productsQuery({ q, page }));
+  const list = useQuery(productsQuery({ q, category, status, stock, page }));
+  const categories = useQuery(categoriesQuery);
 
   return (
     <section className="flex flex-col gap-8">
@@ -30,14 +41,53 @@ export default function ProductsView() {
         </button>
       </header>
 
-      <SearchBox value={q} label="Search products" placeholder="Product name" onSearch={(v) => set({ q: v, page: null })} />
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Status" className="flex flex-wrap gap-2">
+            {statuses.map(([label, s]) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={status === s}
+                onClick={() => set({ status: s, page: null })}
+                className={`${filterPill} normal-case!`} // the labels are already cased
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-pressed={stock === "out"}
+            onClick={() => set({ stock: stock ? null : "out", page: null })}
+            className={`${filterPill} normal-case!`}
+          >
+            Out of stock
+          </button>
+          <select
+            aria-label="Category"
+            value={category}
+            onChange={(e) => set({ category: e.target.value, page: null })}
+            className={`${input} h-8 w-auto`}
+          >
+            <option value="">All categories</option>
+            {categories.data?.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+            <option value="none">No category</option>
+          </select>
+        </div>
+        <SearchBox value={q} label="Search products" placeholder="Product name" onSearch={(v) => set({ q: v, page: null })} />
+      </div>
 
       {list.isPending ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
       ) : list.data.products.length === 0 ? (
-        <p className="text-sm">No products{q ? " match" : " yet"}.</p>
+        <p className="text-sm">No products{q || category || status || stock ? " match" : " yet"}.</p>
       ) : (
         <>
           <div className={tableBox}>
@@ -59,7 +109,17 @@ export default function ProductsView() {
                   const stock = (p.variants ?? []).reduce((n, v) => n + v.stock, 0);
                   return (
                     <tr key={p.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
-                      <td className={`${td} font-medium`}>{p.title}</td>
+                      <td className={`${td} font-medium`}>
+                        <span className="flex items-center gap-3">
+                          {p.images[0] ? (
+                            // eslint-disable-next-line @next/next/no-img-element -- already a small WebP, nothing to optimise
+                            <img src={p.images[0]} alt="" className="size-10 shrink-0 rounded-md border border-border object-cover" />
+                          ) : (
+                            <span className="size-10 shrink-0 rounded-md border border-border bg-muted" />
+                          )}
+                          {p.title}
+                        </span>
+                      </td>
                       <td data-label="Category" className={td}>{p.category?.name ?? "None"}</td>
                       <td data-label="Price" className={`${td} whitespace-nowrap`}>{taka(p.price)}</td>
                       <td data-label="Stock" className={`${td} whitespace-nowrap ${stock ? "" : "text-red-600"}`}>

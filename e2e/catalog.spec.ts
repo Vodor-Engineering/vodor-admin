@@ -98,6 +98,20 @@ test("staff add a category and a product with options and stock", async ({ page 
   await expect(row).toContainText("৳1,200");
   await expect(row).toContainText("4 pcs");
   await expect(row).toContainText("On shop");
+  await expect(row.locator("img")).toHaveAttribute("src", photoURL!); // the cover
+
+  // Filters: other specs' products are in other categories.
+  await page.getByLabel("Category").selectOption("E2E Tees");
+  await expect(page).toHaveURL(/category=[0-9a-f-]{36}/);
+  await expect(page.getByRole("main").getByRole("row")).toHaveCount(2); // with the header
+  await page.getByRole("button", { name: "Draft" }).click();
+  await expect(page.getByText("No products match.")).toBeVisible();
+  await page.getByRole("button", { name: "On shop" }).click();
+  await expect(row).toBeVisible();
+  await page.getByRole("button", { name: "Out of stock" }).click();
+  await expect(page.getByText("No products match.")).toBeVisible(); // S has 4
+  await page.getByRole("button", { name: "Out of stock" }).click();
+  await expect(row).toBeVisible();
 
   // What the shop now serves.
   const { product } = await data(await api.get("/v1/products/e2e-catalog-tee"));
