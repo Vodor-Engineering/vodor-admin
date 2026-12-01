@@ -228,6 +228,49 @@ export const uploadImage = (folder: "products" | "categories" | "banners", webp:
   return api<{ url: string }>(`/v1/admin/uploads/${folder}`, { method: "POST", body: form }).then((d) => d.url);
 };
 
+// Home page slides. The admin list has the hidden ones too, in display order.
+export type Banner = {
+  id: string;
+  image: string;
+  title: string;
+  text: string;
+  link: string;
+  position: number;
+  active: boolean;
+};
+export type BannerInput = Omit<Banner, "id">;
+
+export const bannersQuery = queryOptions({
+  queryKey: ["banners"],
+  queryFn: () => api<{ banners: Banner[] }>("/v1/admin/banners").then((d) => d.banners),
+});
+
+export const saveBanner = (input: BannerInput, id?: string) =>
+  api<{ banner: Banner }>(id ? `/v1/admin/banners/${id}` : "/v1/admin/banners", {
+    method: id ? "PUT" : "POST",
+    body: JSON.stringify(input),
+  }).then((d) => d.banner);
+
+export const deleteBanner = (id: string) => api<null>(`/v1/admin/banners/${id}`, { method: "DELETE" });
+
+// A text page of the shop (policy, faq...): titled sections whose body is HTML.
+export type PageSection = { title: string; body: string };
+export type SitePage = { id: string; slug: string; title: string; sections: PageSection[] };
+export type SitePageInput = Omit<SitePage, "id">;
+
+export const pagesQuery = queryOptions({
+  queryKey: ["pages"],
+  queryFn: () => api<{ pages: SitePage[] }>("/v1/admin/pages").then((d) => d.pages),
+});
+
+export const savePage = (input: SitePageInput, id?: string) =>
+  api<{ page: SitePage }>(id ? `/v1/admin/pages/${id}` : "/v1/admin/pages", {
+    method: id ? "PUT" : "POST",
+    body: JSON.stringify(input),
+  }).then((d) => d.page);
+
+export const deletePage = (id: string) => api<null>(`/v1/admin/pages/${id}`, { method: "DELETE" });
+
 export type ProductOption = { name: string; values: string[] };
 export type Variant = { id: string; attrs: Record<string, string>; stock: number };
 
