@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type APIRequestContext, type APIResponse } from "@playwright/test";
 
 // The sales report against the API's own numbers, and changing your password.
@@ -51,6 +52,23 @@ test("the sales report shows the API's totals by day and switches ranges", async
   await expect(rows).toHaveCount(31); // header + a row per day, newest first
   await expect(rows.nth(1).getByRole("cell").nth(1)).toHaveText(`${today.orders}`);
   await expect(rows.nth(1).getByRole("cell").nth(2)).toHaveText(`৳${today.sales.toLocaleString("en-US")}`);
+
+  // The chart is a canvas with a text name; the day table is its table view.
+  await expect(page.getByRole("img", { name: /^Sales by day, .+ in all\./ })).toBeVisible();
+
+  // The CSV has the same days, oldest first, as plain numbers.
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download CSV" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe(`vodor-sales-${report.from}-to-${report.to}.csv`);
+  const lines = (await readFile(await file.path(), "utf8")).split("\r\n");
+  expect(lines).toEqual([
+    "Date,Orders,Sales (taka),Revenue (taka)",
+    ...report.days.map((d: { date: string; orders: number; sales: number; revenue: number }) =>
+      [d.date, d.orders, d.sales, d.revenue].join(","),
+    ),
+    "",
+  ]);
 
   const week = page.waitForResponse(salesResponse);
   await page.getByRole("button", { name: "Last 7 days" }).click();

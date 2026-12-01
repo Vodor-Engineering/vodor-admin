@@ -14,6 +14,7 @@
   --color-danger-bg: #fddede;
   --color-surface: #fcfbf8;
   --color-line: rgb(84 84 84 / 0.2);
+  --color-chart: #3a6ea5; /* chart series: navy's hue, light enough to read as data (passes the dataviz palette checks) */
 }
 
 @theme inline {

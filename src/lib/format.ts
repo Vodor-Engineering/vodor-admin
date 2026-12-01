@@ -26,3 +26,12 @@ export const dayStart = (day: string, plusDays = 0) =>
   new Date(Date.parse(`${day}T00:00:00+06:00`) + plusDays * 86_400_000);
 const dhakaDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Asia/Dhaka" });
 export const date = (t: Date | string) => dhakaDate.format(new Date(t));
+// A report day (YYYY-MM-DD), e.g. "Tue, 1 Dec 2026".
+const longDay = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Asia/Dhaka",
+});
+export const dayLabel = (day: string) => longDay.format(dayStart(day));
