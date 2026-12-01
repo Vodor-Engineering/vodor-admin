@@ -1,10 +1,17 @@
 "use client";
 
 import { environmentManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ApiError } from "@/lib/api";
 
 function makeQueryClient() {
   return new QueryClient({
-    defaultOptions: { queries: { staleTime: 60 * 1000 } },
+    defaultOptions: {
+      queries: {
+        staleTime: 60 * 1000,
+        // A 4xx (no access, bad input) won't change on retry: show it at once.
+        retry: (failures, error) => !(error instanceof ApiError && error.status < 500) && failures < 3,
+      },
+    },
   });
 }
 

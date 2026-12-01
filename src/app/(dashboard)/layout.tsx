@@ -16,6 +16,7 @@ const sectionLinks = [
   { href: "/pages", label: "Pages", section: "content" },
   { href: "/customers", label: "Customers", section: "customers" },
   { href: "/messages", label: "Messages", section: "customers" }, // the API files the contact form under customers
+  { href: "/reports", label: "Reports", section: "reports" },
   { href: "/settings", label: "Settings", section: "settings" },
 ];
 
@@ -73,14 +74,23 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <p className="font-normal">{me.data.name}</p>
             <p className="text-xs text-sand-ink capitalize">{me.data.role}</p>
           </div>
-          <button
-            type="button"
-            onClick={() => logoutMutation.mutate()}
-            disabled={logoutMutation.isPending}
-            className="cursor-pointer rounded-full border border-ink/40 px-4 py-1.5 text-xs tracking-[0.06em] uppercase transition-opacity hover:opacity-80 disabled:opacity-50"
-          >
-            Log out
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/account"
+              aria-current={pathname === "/account" ? "page" : undefined}
+              className="rounded-full border border-ink/40 px-3.5 py-1.5 text-xs tracking-[0.06em] whitespace-nowrap uppercase transition-opacity hover:opacity-80 aria-[current=page]:border-navy aria-[current=page]:bg-navy aria-[current=page]:text-light"
+            >
+              Account
+            </Link>
+            <button
+              type="button"
+              onClick={() => logoutMutation.mutate()}
+              disabled={logoutMutation.isPending}
+              className="cursor-pointer rounded-full border border-ink/40 px-3.5 py-1.5 text-xs tracking-[0.06em] whitespace-nowrap uppercase transition-opacity hover:opacity-80 disabled:opacity-50"
+            >
+              Log out
+            </button>
+          </div>
         </div>
 
         <nav
