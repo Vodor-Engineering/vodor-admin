@@ -3,19 +3,38 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import LoadError from "@/components/load-error";
-import { ApiError, salesQuery } from "@/lib/api";
-import { dayOf, dayStart, taka } from "@/lib/format";
-import { alertBox, eyebrow, fieldLabel, filterPill, input, pageTitle, smallButton, table, tableBox, td, th } from "@/lib/styles";
+import { ApiError, salesQuery, type SalesReport } from "@/lib/api";
+import { dayLabel, dayOf, dayStart, taka } from "@/lib/format";
+import {
+  alertBox,
+  eyebrow,
+  fieldLabel,
+  filterPill,
+  input,
+  pageTitle,
+  sectionTitle,
+  smallButton,
+  table,
+  tableBox,
+  td,
+  th,
+} from "@/lib/styles";
 import { useUrlState } from "@/lib/use-url-state";
+import SalesChart from "./sales-chart";
 
 const presets = [7, 30, 90];
-const longDay = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "Asia/Dhaka",
-});
+
+// The report as a spreadsheet: a row per day, oldest first, plain numbers so
+// they add up. CRLF line ends, as RFC 4180 and Excel expect.
+const downloadCsv = (r: SalesReport) => {
+  const rows = ["Date,Orders,Sales (taka),Revenue (taka)", ...r.days.map((d) => `${d.date},${d.orders},${d.sales},${d.revenue}`)];
+  const url = URL.createObjectURL(new Blob([rows.join("\r\n") + "\r\n"], { type: "text/csv" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `vodor-sales-${r.from}-to-${r.to}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url)); // once the download has started
+};
 
 // ?from=&to= are Dhaka days (YYYY-MM-DD), both included; none means the last 30 days.
 export default function ReportsView() {
@@ -105,6 +124,21 @@ export default function ReportsView() {
             ))}
           </ul>
 
+          <figure className="flex flex-col gap-4 border border-line bg-surface p-5">
+            <figcaption className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className={sectionTitle}>Sales by day</h2>
+              <button
+                type="button"
+                disabled={report.isPlaceholderData}
+                onClick={() => downloadCsv(report.data)}
+                className={smallButton}
+              >
+                Download CSV
+              </button>
+            </figcaption>
+            <SalesChart days={report.data.days} />
+          </figure>
+
           <div className={tableBox}>
             <table className={table}>
               <caption className="sr-only">Sales by day, newest first</caption>
@@ -123,7 +157,7 @@ export default function ReportsView() {
                     key={d.date}
                     className={`border-b border-line last:border-0 ${d.orders ? "" : "text-sand-ink"}`}
                   >
-                    <td className={`${td} font-normal whitespace-nowrap`}>{longDay.format(dayStart(d.date))}</td>
+                    <td className={`${td} font-normal whitespace-nowrap`}>{dayLabel(d.date)}</td>
                     <td data-label="Orders" className={td}>{d.orders}</td>
                     <td data-label="Sales" className={td}>{taka(d.sales)}</td>
                     <td data-label="Revenue" className={td}>{taka(d.revenue)}</td>
