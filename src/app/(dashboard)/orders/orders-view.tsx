@@ -6,17 +6,20 @@ import Pager from "@/components/pager";
 import SearchBox from "@/components/search-box";
 import { orderStatuses, ordersQuery } from "@/lib/api";
 import { dateTime, taka } from "@/lib/format";
-import { eyebrow, filterPill, pageTitle, smallButton, statusBadge, table, tableBox, td, th } from "@/lib/styles";
+import { eyebrow, fieldLabel, filterPill, input, pageTitle, smallButton, statusBadge, table, tableBox, td, th } from "@/lib/styles";
 import { useUrlState } from "@/lib/use-url-state";
 import OrderDialog from "./order-dialog";
 
-// ?status, ?q and ?page filter the list; ?id opens that order.
+// ?status, ?q, ?from, ?to and ?page filter the list; ?id opens that order.
 export default function OrdersView() {
   const { params, page, set } = useUrlState();
   const status = params.get("status") ?? "";
   const q = params.get("q") ?? "";
+  const from = params.get("from") ?? "";
+  const to = params.get("to") ?? "";
   const id = params.get("id");
-  const list = useQuery(ordersQuery({ status, q, page }));
+  const list = useQuery(ordersQuery({ status, q, from, to, page }));
+  const counts = list.data?.counts;
 
   return (
     <section className="flex flex-col gap-8">
@@ -36,7 +39,12 @@ export default function OrdersView() {
               onClick={() => set({ status: s, page: null })}
               className={filterPill}
             >
-              {s || "All"}
+              {s || "All"}{" "}
+              {counts && (
+                <span className="tabular-nums opacity-70">
+                  {s ? (counts[s] ?? 0) : Object.values(counts).reduce((a, b) => a + b, 0)}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -46,6 +54,32 @@ export default function OrdersView() {
           placeholder="#order number, phone or name"
           onSearch={(v) => set({ q: v, page: null })}
         />
+        {/* Applies on Enter or Show, like SearchBox. key: a range from the URL resets the fields. */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            set({ from: String(f.get("from")), to: String(f.get("to")), page: null });
+          }}
+          className="flex flex-wrap items-end gap-3"
+        >
+          <label className="flex flex-col gap-2">
+            <span className={fieldLabel}>Placed from</span>
+            <input key={from} name="from" type="date" defaultValue={from} className={`${input} w-40`} />
+          </label>
+          <label className="flex flex-col gap-2">
+            <span className={fieldLabel}>To</span>
+            <input key={to} name="to" type="date" defaultValue={to} className={`${input} w-40`} />
+          </label>
+          <button type="submit" className={`${smallButton} h-9`}>
+            Show
+          </button>
+          {(from || to) && (
+            <button type="button" onClick={() => set({ from: null, to: null, page: null })} className={`${smallButton} h-9`}>
+              Any day
+            </button>
+          )}
+        </form>
       </div>
 
       {list.isPending ? (
@@ -53,7 +87,7 @@ export default function OrdersView() {
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
       ) : list.data.orders.length === 0 ? (
-        <p className="text-sm">No orders{status || q ? " match" : " yet"}.</p>
+        <p className="text-sm">No orders{status || q || from || to ? " match" : " yet"}.</p>
       ) : (
         <>
           <div className={tableBox}>

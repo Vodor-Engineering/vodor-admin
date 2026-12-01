@@ -106,6 +106,17 @@ test("staff work an order from the dashboard to cancelled", async ({ page }) => 
   await expect(page.getByLabel("Search orders")).toHaveValue("Rahim");
   await expect(page.getByRole("button", { name: "pending" })).toHaveAttribute("aria-pressed", "true");
   await expect(rows).toHaveCount(2);
+  // Counts follow the search, whatever the status filter.
+  await expect(page.getByRole("button", { name: "pending" })).toHaveText("pending 1");
+  await expect(page.getByRole("button", { name: /^All/ })).toHaveText("All 1");
+
+  const tomorrow = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(Date.now() + 86_400_000);
+  await page.getByLabel("Placed from").fill(tomorrow);
+  await page.getByRole("button", { name: "Show" }).click();
+  await expect(page).toHaveURL(new RegExp(`from=${tomorrow}`));
+  await expect(page.getByText("No orders match.")).toBeVisible();
+  await page.getByRole("button", { name: "Any day" }).click();
+  await expect(rows).toHaveCount(2);
 
   await rows.getByRole("button", { name: /View order/ }).click();
   const order = page.getByRole("dialog", { name: /Order #\d+/ });

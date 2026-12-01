@@ -140,10 +140,12 @@ export type Order = {
   items?: OrderItem[]; // only on a single order
 };
 
-export const ordersQuery = (f: { status?: string; q?: string; page?: number }) =>
+// from and to: Dhaka days (YYYY-MM-DD), both included. counts: orders in each
+// status that match the rest of f.
+export const ordersQuery = (f: { status?: string; q?: string; from?: string; to?: string; page?: number }) =>
   queryOptions({
     queryKey: ["orders", f],
-    queryFn: () => apiPage<{ orders: Order[] }>(`/v1/admin/orders${qs(f)}`),
+    queryFn: () => apiPage<{ orders: Order[]; counts: Record<string, number> }>(`/v1/admin/orders${qs(f)}`),
     placeholderData: keepPreviousData,
   });
 
