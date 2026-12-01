@@ -193,3 +193,94 @@ export const inquiriesQuery = (f: { unread?: boolean; page?: number }) =>
 export const setInquiryRead = (id: string, read: boolean) => api<null>(`/v1/admin/inquiries/${id}`, put({ read }));
 
 export const deleteInquiry = (id: string) => api<null>(`/v1/admin/inquiries/${id}`, { method: "DELETE" });
+
+// Catalog: categories, products with their variants, and stock.
+export type Category = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  image: string;
+  position: number;
+};
+export type CategoryInput = Omit<Category, "id">;
+
+// The public list (same rows and order as the admin one), so staff with the
+// products section but not categories can still pick a product's category.
+export const categoriesQuery = queryOptions({
+  queryKey: ["categories"],
+  queryFn: () => api<{ categories: Category[] }>("/v1/categories").then((d) => d.categories),
+});
+
+export const saveCategory = (input: CategoryInput, id?: string) =>
+  api<{ category: Category }>(id ? `/v1/admin/categories/${id}` : "/v1/admin/categories", {
+    method: id ? "PUT" : "POST",
+    body: JSON.stringify(input),
+  }).then((d) => d.category);
+
+export const deleteCategory = (id: string) => api<null>(`/v1/admin/categories/${id}`, { method: "DELETE" });
+
+export type ProductOption = { name: string; values: string[] };
+export type Variant = { id: string; attrs: Record<string, string>; stock: number };
+
+export type Product = {
+  id: string;
+  category_id: string | null;
+  category?: Category;
+  title: string;
+  slug: string;
+  description: string; // HTML
+  price: number;
+  options: ProductOption[];
+  images: string[];
+  active: boolean;
+  featured: boolean;
+  variants: Variant[];
+  created_at: string;
+};
+
+// stock null keeps a saved variant's stock (a new one starts at 0), so saving a
+// form opened before a sale can't undo it.
+export type ProductInput = Omit<Product, "id" | "category" | "variants" | "created_at"> & {
+  variants: { attrs: Record<string, string>; stock: number | null }[];
+};
+
+export const productsQuery = (f: { q?: string; page?: number }) =>
+  queryOptions({
+    queryKey: ["products", f],
+    queryFn: () => apiPage<{ products: Product[] }>(`/v1/admin/products${qs(f)}`),
+    placeholderData: keepPreviousData,
+  });
+
+export const productQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["products", id],
+    queryFn: () => api<{ product: Product }>(`/v1/admin/products/${id}`).then((d) => d.product),
+  });
+
+export const saveProduct = (input: ProductInput, id?: string) =>
+  api<{ product: Product }>(id ? `/v1/admin/products/${id}` : "/v1/admin/products", {
+    method: id ? "PUT" : "POST",
+    body: JSON.stringify(input),
+  }).then((d) => d.product);
+
+export const deleteProduct = (id: string) => api<null>(`/v1/admin/products/${id}`, { method: "DELETE" });
+
+export type StockRow = {
+  variant_id: string;
+  product_id: string;
+  title: string;
+  attrs: Record<string, string>;
+  stock: number;
+  active: boolean; // the product is on the shop
+};
+
+export const stockQuery = (f: { q?: string; level?: string; page?: number }) =>
+  queryOptions({
+    queryKey: ["stock", f],
+    queryFn: () => apiPage<{ variants: StockRow[] }>(`/v1/admin/inventory${qs(f)}`),
+    placeholderData: keepPreviousData,
+  });
+
+export const setStock = (variantId: string, stock: number) =>
+  api<{ variant: Variant }>(`/v1/admin/inventory/${variantId}`, put({ stock })).then((d) => d.variant);
