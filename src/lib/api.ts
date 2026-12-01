@@ -138,7 +138,11 @@ export type Order = {
   total: number;
   created_at: string;
   items?: OrderItem[]; // only on a single order
+  events?: OrderEvent[]; // only on a single order, oldest first
 };
+
+// A line of an order's history: a status change, or a staff note when status is "".
+export type OrderEvent = { id: string; by: string; status: OrderStatus | ""; note: string; created_at: string };
 
 // from and to: Dhaka days (YYYY-MM-DD), both included. counts: orders in each
 // status that match the rest of f.
@@ -157,6 +161,9 @@ export const orderQuery = (id: string) =>
 
 export const setOrderStatus = (id: string, status: OrderStatus) =>
   api<{ order: Order }>(`/v1/admin/orders/${id}/status`, put({ status })).then((d) => d.order);
+
+export const addOrderNote = (id: string, note: string) =>
+  api<{ order: Order }>(`/v1/admin/orders/${id}/notes`, { method: "POST", body: JSON.stringify({ note }) }).then((d) => d.order);
 
 export type CustomerSummary = Customer & { orders: number; spent: number };
 

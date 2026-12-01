@@ -127,13 +127,26 @@ test("staff work an order from the dashboard to cancelled", async ({ page }) => 
   await expect(order).toContainText("৳3,060");
 
   await order.getByRole("button", { name: "Mark processing" }).click();
-  await expect(order.getByText("processing", { exact: true })).toBeVisible();
+  await expect(order.locator("header").getByText("processing", { exact: true })).toBeVisible();
   await expect(page.getByText("No orders match.")).toBeVisible(); // no longer pending
 
   await order.getByRole("button", { name: "Cancel order" }).click();
   await page.getByRole("dialog", { name: /^Cancel order/ }).getByRole("button", { name: "Cancel order" }).click();
-  await expect(order.getByText("cancelled", { exact: true })).toBeVisible();
+  await expect(order.locator("header").getByText("cancelled", { exact: true })).toBeVisible();
   await expect(order.getByRole("button", { name: /Mark/ })).toHaveCount(0); // final
+
+  // The history names who did what; staff add notes to it.
+  const history = order.getByRole("list").last();
+  await expect(history.getByRole("listitem")).toHaveText([
+    /^Placed on the shop/,
+    /^Marked processing by E2E Staff Owner/,
+    /^Marked cancelled by E2E Staff Owner/,
+  ]);
+  const note = order.getByLabel("Add a note for the team");
+  await note.fill("Called: changed their mind");
+  await order.getByRole("button", { name: "Add note" }).click();
+  await expect(history.getByRole("listitem").last()).toContainText("E2E Staff Owner: Called: changed their mind");
+  await expect(note).toHaveValue("");
 
   await order.getByRole("button", { name: "Close" }).click();
   await expect(order).toBeHidden();

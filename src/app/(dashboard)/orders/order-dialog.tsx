@@ -6,9 +6,9 @@ import Link from "next/link";
 import ConfirmDialog from "@/components/confirm-dialog";
 import LoadError from "@/components/load-error";
 import Modal from "@/components/modal";
-import { ApiError, meQuery, orderQuery, setOrderStatus, type Order, type OrderStatus } from "@/lib/api";
+import { addOrderNote, ApiError, meQuery, orderQuery, setOrderStatus, type Order, type OrderStatus } from "@/lib/api";
 import { attrsLabel, dateTime, taka } from "@/lib/format";
-import { alertBox, dangerButton, primaryButton, secondaryButton, sectionTitle, statusBadge } from "@/lib/styles";
+import { alertBox, dangerButton, fieldLabel, input, primaryButton, secondaryButton, sectionTitle, smallButton, statusBadge } from "@/lib/styles";
 
 // Where an order can go next; completed and cancelled are final. Mirrors
 // order.next in vodor-backend, which enforces it.
@@ -87,7 +87,7 @@ function OrderDetails({ o }: { o: Order }) {
         </div>
         {o.note && (
           <div>
-            <h3 className={sectionTitle}>Note</h3>
+            <h3 className={sectionTitle}>Buyer&apos;s note</h3>
             <p className="mt-2 whitespace-pre-line">{o.note}</p>
           </div>
         )}
@@ -164,6 +164,72 @@ function OrderDetails({ o }: { o: Order }) {
           Its items go back in stock.
         </ConfirmDialog>
       )}
+
+      <History o={o} />
     </>
+  );
+}
+
+// When the order was placed, each status change and staff note, with a box to add one.
+function History({ o }: { o: Order }) {
+  const queryClient = useQueryClient();
+  const note = useMutation({
+    mutationFn: (text: string) => addOrderNote(o.id, text),
+    onSuccess: (saved) => queryClient.setQueryData(orderQuery(o.id).queryKey, saved),
+  });
+  const when = (iso: string) => <span className="block text-xs text-muted-foreground">{dateTime(iso)}</span>;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <h3 className={sectionTitle}>History</h3>
+      <ol className="flex flex-col gap-3 border-l-2 border-border pl-4 text-sm">
+        <li>
+          Placed on the shop
+          {when(o.created_at)}
+        </li>
+        {o.events?.map((e) => (
+          <li key={e.id}>
+            {e.status ? (
+              <>
+                Marked <span className={statusBadge[e.status]}>{e.status}</span> by {e.by}
+              </>
+            ) : (
+              <>
+                <span className="font-medium">{e.by}:</span> <span className="whitespace-pre-line">{e.note}</span>
+              </>
+            )}
+            {when(e.created_at)}
+          </li>
+        ))}
+      </ol>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const form = e.currentTarget;
+          note.mutate(String(new FormData(form).get("note")), { onSuccess: () => form.reset() });
+        }}
+        className="flex flex-col gap-2"
+      >
+        <label className="flex flex-col gap-2">
+          <span className={fieldLabel}>Add a note for the team</span>
+          <textarea
+            name="note"
+            rows={2}
+            required
+            maxLength={1000}
+            placeholder="Called: wants it on Friday"
+            className={`${input} h-auto py-2`}
+          />
+        </label>
+        {note.error && (
+          <p role="alert" className={alertBox}>
+            {note.error instanceof ApiError ? note.error.message : "Can't reach the server. Try again."}
+          </p>
+        )}
+        <button type="submit" disabled={note.isPending} className={`${smallButton} self-start`}>
+          {note.isPending ? "Adding…" : "Add note"}
+        </button>
+      </form>
+    </div>
   );
 }
