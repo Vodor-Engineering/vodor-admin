@@ -68,7 +68,7 @@ export default function ProductsView() {
             aria-label="Category"
             value={category}
             onChange={(e) => set({ category: e.target.value, page: null })}
-            className={`${input} h-8 w-auto`}
+            className={`${input} h-8 w-auto!`} // input is w-full
           >
             <option value="">All categories</option>
             {categories.data?.map((c) => (
