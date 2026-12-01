@@ -348,8 +348,9 @@ export type Coupon = {
   ends_at: string | null;
   max_uses: number | null;
   active: boolean;
+  used: number; // orders that took it, cancelled ones left out
 };
-export type CouponInput = Omit<Coupon, "id">;
+export type CouponInput = Omit<Coupon, "id" | "used">;
 
 export const couponsQuery = queryOptions({
   queryKey: ["coupons"],
