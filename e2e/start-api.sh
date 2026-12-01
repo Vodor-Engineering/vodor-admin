@@ -18,6 +18,9 @@ export JWT_SECRET="e2e-only-not-a-real-secret-0123456789abcdef"
 export ADMIN_ORIGINS=http://localhost:3001
 export CORS_ALLOWED_ORIGINS=http://localhost:3001
 export TRUSTED_PROXIES=""
+# Image uploads go to e2e/fake-storage.mjs, never to the real bucket.
+export SUPABASE_URL=http://127.0.0.1:8091
+export SUPABASE_SECRET_KEY=e2e-fake-secret
 
 dropdb --if-exists "$db"
 createdb "$db"

@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import ImagePicker from "@/components/image-picker";
 import LoadError from "@/components/load-error";
 import Modal from "@/components/modal";
 import { ApiError, categoriesQuery, deleteCategory, saveCategory, type Category } from "@/lib/api";
@@ -94,6 +95,8 @@ function CategoryDialog({ category, onClose }: { category: Category | null; onCl
   // A new category's slug follows its name until staff type their own.
   const [slug, setSlug] = useState(category?.slug ?? "");
   const [slugTyped, setSlugTyped] = useState(!!category);
+  const [image, setImage] = useState(category?.image ? [category.image] : []);
+  const [uploading, setUploading] = useState(false);
 
   const done = () => {
     queryClient.invalidateQueries({ queryKey: categoriesQuery.queryKey });
@@ -107,7 +110,7 @@ function CategoryDialog({ category, onClose }: { category: Category | null; onCl
           name: String(f.get("name")),
           slug,
           description: String(f.get("description")),
-          image: category?.image ?? "", // shortcut: no image upload yet, keep what's saved
+          image: image[0] ?? "",
           position: Number(f.get("position")),
         },
         category?.id,
@@ -167,6 +170,10 @@ function CategoryDialog({ category, onClose }: { category: Category | null; onCl
             className={`${input} h-auto py-3`}
           />
         </label>
+        <fieldset className="flex flex-col gap-3">
+          <legend className={`${fieldLabel} mb-2`}>Image</legend>
+          <ImagePicker label="Image" folder="categories" max={1} value={image} onChange={setImage} onBusy={setUploading} />
+        </fieldset>
         <label className="flex max-w-40 flex-col gap-2">
           <span className={fieldLabel}>Position</span>
           <input name="position" type="number" defaultValue={category?.position ?? 0} required className={input} />
@@ -177,7 +184,7 @@ function CategoryDialog({ category, onClose }: { category: Category | null; onCl
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
-          <button type="submit" disabled={save.isPending} className={primaryButton}>
+          <button type="submit" disabled={save.isPending || uploading} className={primaryButton}>
             {save.isPending ? "Saving…" : "Save"}
           </button>
           <button type="button" onClick={(e) => e.currentTarget.closest("dialog")?.close()} className={secondaryButton}>

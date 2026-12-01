@@ -12,6 +12,7 @@ export default defineConfig({
     // vodor-backend on a fresh local database (see e2e/start-api.sh). Never reused:
     // each run needs the clean seed, so stop a dev API on :8080 first.
     { command: "bash e2e/start-api.sh", url: "http://127.0.0.1:8080/healthz", timeout: 180_000 },
+    { command: "node e2e/fake-storage.mjs", url: "http://127.0.0.1:8091/health" },
     { command: "pnpm start", url: "http://localhost:3001", reuseExistingServer: !process.env.CI },
   ],
 });

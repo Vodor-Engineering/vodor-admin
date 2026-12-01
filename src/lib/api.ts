@@ -19,7 +19,8 @@ async function request(path: string, init?: RequestInit) {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     credentials: "include",
-    headers: init?.body ? { "Content-Type": "application/json", ...init.headers } : init?.headers,
+    // A FormData body sets its own multipart Content-Type.
+    headers: typeof init?.body === "string" ? { "Content-Type": "application/json", ...init.headers } : init?.headers,
   });
   const body = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {
@@ -219,6 +220,13 @@ export const saveCategory = (input: CategoryInput, id?: string) =>
   }).then((d) => d.category);
 
 export const deleteCategory = (id: string) => api<null>(`/v1/admin/categories/${id}`, { method: "DELETE" });
+
+// Stores a WebP (see lib/webp) in the media bucket and returns its public URL.
+export const uploadImage = (folder: "products" | "categories" | "banners", webp: Blob) => {
+  const form = new FormData();
+  form.append("file", webp, "image.webp");
+  return api<{ url: string }>(`/v1/admin/uploads/${folder}`, { method: "POST", body: form }).then((d) => d.url);
+};
 
 export type ProductOption = { name: string; values: string[] };
 export type Variant = { id: string; attrs: Record<string, string>; stock: number };

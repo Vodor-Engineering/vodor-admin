@@ -18,6 +18,9 @@ type Variant = { id: string; attrs: { Size: string }; stock: number };
 const variants = async (): Promise<Variant[]> =>
   (await data(await api.get("/v1/admin/products?q=E2E Catalog"))).products[0].variants;
 const stockOf = (vs: Variant[], size: string) => vs.find((v) => v.attrs.Size === size)?.stock;
+// Where e2e/fake-storage.mjs serves uploads, like the media bucket's public URLs.
+const mediaURL = (folder: string) =>
+  new RegExp(`^http://127\\.0\\.0\\.1:8091/storage/v1/object/public/media/${folder}/[0-9a-f-]{36}\\.webp$`);
 
 test.beforeAll(async ({ playwright }) => {
   api = await playwright.request.newContext({
@@ -44,6 +47,9 @@ test("staff add a category and a product with options and stock", async ({ page 
   const cat = page.getByRole("dialog", { name: "Add category" });
   await cat.getByLabel("Name").fill("E2E Tees");
   await expect(cat.getByLabel("Slug")).toHaveValue("e2e-tees"); // follows the name
+  await cat.getByLabel("Choose image").setInputFiles("e2e/fixtures/square.png");
+  await expect(cat.getByRole("img", { name: "Image 1" })).toHaveAttribute("src", mediaURL("categories"));
+  await expect(cat.getByLabel("Choose image")).toHaveCount(0); // one image only
   await cat.getByRole("button", { name: "Save" }).click();
   await expect(cat).toBeHidden();
   await expect(page.getByRole("row", { name: /E2E Tees/ })).toContainText("e2e-tees");
@@ -55,6 +61,19 @@ test("staff add a category and a product with options and stock", async ({ page 
   await expect(form.getByLabel("Slug")).toHaveValue("e2e-catalog-tee");
   await form.getByLabel("Category").selectOption("E2E Tees");
   await form.getByLabel("Price (taka)").fill("1200");
+
+  // A JPEG goes in; a WebP no wider than 1600px is stored.
+  const addPhotos = form.getByLabel("Add photos");
+  await addPhotos.setInputFiles("e2e/fixtures/wide-photo.jpg");
+  const photo = form.getByRole("img", { name: "Photo 1" });
+  await expect(photo).toHaveAttribute("src", mediaURL("products"));
+  await expect
+    .poll(() => photo.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]))
+    .toEqual([1600, 800]);
+  const photoURL = await photo.getAttribute("src");
+  await addPhotos.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("not a photo") });
+  await expect(form.getByRole("alert")).toHaveText("Can't read notes.txt. Choose a photo, like a JPG or PNG.");
+  await expect(form.getByRole("img")).toHaveCount(1);
 
   const description = form.getByRole("textbox", { name: "Description" });
   await description.click();
@@ -84,6 +103,12 @@ test("staff add a category and a product with options and stock", async ({ page 
   expect(product.description).toBe("<p>Soft <strong>cotton</strong></p>");
   expect(stockOf(product.variants, "S")).toBe(4);
   expect(stockOf(product.variants, "M")).toBe(0);
+  expect(product.images).toEqual([photoURL]);
+  const stored = await api.get(product.images[0]);
+  expect(stored.headers()["content-type"]).toBe("image/webp");
+  expect((await stored.body()).subarray(8, 12).toString()).toBe("WEBP");
+  const { categories } = await data(await api.get("/v1/categories"));
+  expect(categories.find((c: { slug: string }) => c.slug === "e2e-tees").image).toMatch(mediaURL("categories"));
 });
 
 test("inventory lists what's out of stock and saves a new count", async ({ page }) => {
@@ -107,6 +132,9 @@ test("editing keeps counts it didn't touch, then the category and product are de
   await page.getByRole("button", { name: "Edit E2E Catalog Tee" }).click();
   const form = page.getByRole("dialog", { name: "Edit E2E Catalog Tee" });
   await expect(form.getByRole("textbox", { name: "Description" })).toContainText("Soft cotton");
+  await expect(form.getByRole("img", { name: "Photo 1" })).toHaveAttribute("src", mediaURL("products"));
+  await form.getByRole("button", { name: "Remove photo 1" }).click();
+  await expect(form.getByRole("img")).toHaveCount(0);
   await form.getByLabel("Option 1 Values, comma-separated").fill("S, M, L");
   await expect(form.getByRole("listitem").filter({ hasText: "Size: L" })).toContainText("new");
 
@@ -119,6 +147,7 @@ test("editing keeps counts it didn't touch, then the category and product are de
   const after = await variants();
   expect(after.find((v) => v.attrs.Size === "S")?.id).toBe(s.id); // same variant, kept
   expect([stockOf(after, "S"), stockOf(after, "M"), stockOf(after, "L")]).toEqual([3, 7, 2]);
+  expect((await data(await api.get("/v1/admin/products?q=E2E Catalog"))).products[0].images).toEqual([]);
 
   await page.goto("/categories");
   await page.getByRole("button", { name: "Edit E2E Tees" }).click();

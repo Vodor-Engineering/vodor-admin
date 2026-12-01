@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import ImagePicker from "@/components/image-picker";
 import LoadError from "@/components/load-error";
 import Modal from "@/components/modal";
 import RichText from "@/components/rich-text";
@@ -55,6 +56,8 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
   const [slugTyped, setSlugTyped] = useState(!!p);
   const [categoryId, setCategoryId] = useState(p?.category_id ?? "");
   const [description, setDescription] = useState(p?.description ?? "");
+  const [images, setImages] = useState(p?.images ?? []);
+  const [uploading, setUploading] = useState(false);
   // Values as typed, comma-separated.
   const [options, setOptions] = useState(() => (p?.options ?? []).map((o) => ({ name: o.name, values: o.values.join(", ") })));
   // Only the stock counts staff changed. The rest are sent as null, which keeps the
@@ -82,7 +85,7 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
           description,
           price: Number(f.get("price")),
           options: parsed,
-          images: p?.images ?? [], // shortcut: no image upload yet, keep what's saved
+          images,
           active: f.get("active") === "on",
           featured: f.get("featured") === "on",
           variants: variants.map((attrs) => {
@@ -159,6 +162,12 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
         <span className={fieldLabel}>Description</span>
         <RichText label="Description" value={description} onChange={setDescription} />
       </div>
+
+      <fieldset className="flex flex-col gap-3">
+        <legend className={`${fieldLabel} mb-2`}>Photos</legend>
+        <p className="text-xs text-sand-ink">The first is the cover. Any photo format works: each is saved as a WebP.</p>
+        <ImagePicker label="Photo" folder="products" max={20} value={images} onChange={setImages} onBusy={setUploading} />
+      </fieldset>
 
       <div className="flex flex-col gap-2 text-sm">
         <label className="flex items-center gap-3">
@@ -242,7 +251,7 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
-        <button type="submit" disabled={save.isPending} className={primaryButton}>
+        <button type="submit" disabled={save.isPending || uploading} className={primaryButton}>
           {save.isPending ? "Saving…" : "Save"}
         </button>
         <button type="button" onClick={(e) => e.currentTarget.closest("dialog")?.close()} className={secondaryButton}>
