@@ -9,14 +9,14 @@ import { alertBox, eyebrow, fieldLabel, input, pageTitle, primaryButton, smallBu
 export default function SettingsView() {
   const settings = useQuery(settingsQuery);
   return (
-    <section className="flex max-w-3xl flex-col gap-8">
+    <section className="mx-auto flex max-w-3xl flex-col gap-8">
       <header>
         <p className={eyebrow}>Store</p>
         <h1 className={`${pageTitle} mt-2`}>Settings</h1>
         <p className="mt-2 text-sm">The shop&apos;s contact details, delivery fees and whether it takes orders.</p>
       </header>
       {settings.isPending ? (
-        <p className="text-sm text-sand-ink">Loading…</p>
+        <p className="text-sm text-muted-foreground">Loading…</p>
       ) : settings.isError ? (
         <LoadError error={settings.error} retry={settings.refetch} />
       ) : (
@@ -57,7 +57,7 @@ function SettingsForm({ settings }: { settings: StoreSettings }) {
         save.mutate(new FormData(e.currentTarget));
       }}
       onChange={changed}
-      className="flex flex-col gap-8 border border-line bg-surface p-6 md:p-8"
+      className="flex flex-col gap-8 rounded-xl border bg-card shadow-sm p-6 md:p-8"
     >
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="flex flex-col gap-2">
@@ -86,7 +86,7 @@ function SettingsForm({ settings }: { settings: StoreSettings }) {
 
       <fieldset className="flex flex-col gap-4">
         <legend className={`${fieldLabel} mb-2`}>Shipping zones</legend>
-        <p className="text-xs text-sand-ink">The buyer picks one at checkout and pays its flat fee.</p>
+        <p className="text-xs text-muted-foreground">The buyer picks one at checkout and pays its flat fee.</p>
         {zones.map((z, i) => (
           <fieldset key={z.key} className="grid grid-cols-[1fr_7rem] items-end gap-3 sm:grid-cols-[1fr_9rem_auto]">
             <legend className="sr-only">Zone {i + 1}</legend>
@@ -119,7 +119,7 @@ function SettingsForm({ settings }: { settings: StoreSettings }) {
                 setZones(zones.filter((x) => x.key !== z.key));
                 changed();
               }}
-              className="col-span-2 cursor-pointer justify-self-start text-sm text-danger underline-offset-4 hover:underline sm:col-span-1 sm:h-11"
+              className="col-span-2 cursor-pointer justify-self-start text-sm text-red-600 underline-offset-4 hover:underline sm:col-span-1 sm:h-9"
             >
               Remove<span className="sr-only"> zone {i + 1}</span>
             </button>
@@ -144,11 +144,11 @@ function SettingsForm({ settings }: { settings: StoreSettings }) {
           type="checkbox"
           name="checkout_open"
           defaultChecked={settings.checkout_open}
-          className="mt-0.5 size-4 shrink-0 accent-navy"
+          className="mt-0.5 size-4 shrink-0 accent-primary"
         />
         <span>
           Checkout is open
-          <span className="block text-xs text-sand-ink">Off: the shop still shows products but takes no orders.</span>
+          <span className="block text-xs text-muted-foreground">Off: the shop still shows products but takes no orders.</span>
         </span>
       </label>
 
@@ -157,11 +157,11 @@ function SettingsForm({ settings }: { settings: StoreSettings }) {
           {save.error instanceof ApiError ? save.error.message : "Can't reach the server. Try again."}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6">
+      <div className="flex flex-wrap items-center gap-4 border-t border-border pt-6">
         <button type="submit" disabled={save.isPending} className={primaryButton}>
           {save.isPending ? "Saving…" : "Save"}
         </button>
-        <p role="status" className="text-sm text-sand-ink">
+        <p role="status" className="text-sm text-muted-foreground">
           {save.isSuccess ? "Saved." : ""}
         </p>
       </div>

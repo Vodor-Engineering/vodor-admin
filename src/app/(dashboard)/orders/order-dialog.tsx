@@ -6,7 +6,7 @@ import LoadError from "@/components/load-error";
 import Modal from "@/components/modal";
 import { ApiError, meQuery, orderQuery, setOrderStatus, type Order, type OrderStatus } from "@/lib/api";
 import { attrsLabel, dateTime, taka } from "@/lib/format";
-import { alertBox, primaryButton, secondaryButton, sectionTitle, statusBadge } from "@/lib/styles";
+import { alertBox, dangerButton, primaryButton, secondaryButton, sectionTitle, statusBadge } from "@/lib/styles";
 
 // Where an order can go next; completed and cancelled are final. Mirrors
 // order.next in vodor-backend, which enforces it.
@@ -33,9 +33,9 @@ export default function OrderDialog({ id, onClose }: { id: string; onClose: () =
         ) : order.isError ? (
           <LoadError error={order.error} retry={order.refetch} />
         ) : (
-          <p className="text-sm text-sand-ink">Loading…</p>
+          <p className="text-sm text-muted-foreground">Loading…</p>
         )}
-        <form method="dialog" className="border-t border-line pt-6">
+        <form method="dialog" className="border-t border-border pt-6">
           <button className={secondaryButton}>Close</button>
         </form>
       </div>
@@ -60,22 +60,22 @@ function OrderDetails({ o }: { o: Order }) {
   return (
     <>
       <header className="flex flex-wrap items-center gap-3">
-        <h2 className="font-dosis text-2xl font-light tracking-wide">Order #{o.number}</h2>
+        <h2 className="text-lg leading-none font-semibold">Order #{o.number}</h2>
         <span className={statusBadge[o.status]}>{o.status}</span>
-        <p className="w-full text-sm text-sand-ink">Placed {dateTime(o.created_at)}</p>
+        <p className="w-full text-sm text-muted-foreground">Placed {dateTime(o.created_at)}</p>
       </header>
 
       <div className="grid gap-6 text-sm sm:grid-cols-2">
         <div>
           <h3 className={sectionTitle}>Deliver to</h3>
-          <p className="mt-2 font-normal">{o.name}</p>
+          <p className="mt-2 font-medium">{o.name}</p>
           <p>
             <a href={`tel:${o.phone}`} className="underline underline-offset-4">
               {o.phone}
             </a>
           </p>
           <p className="mt-1 whitespace-pre-line">{o.address}</p>
-          <p className="mt-1 text-sand-ink">{o.zone}</p>
+          <p className="mt-1 text-muted-foreground">{o.zone}</p>
           {me?.sections.includes("customers") && (
             <Link href={`/customers?id=${o.customer_id}`} className="mt-2 inline-block text-xs underline underline-offset-4">
               Customer&apos;s orders
@@ -92,13 +92,13 @@ function OrderDetails({ o }: { o: Order }) {
 
       <div>
         <h3 className={sectionTitle}>Items</h3>
-        <ul className="mt-3 divide-y divide-line border-y border-line text-sm">
+        <ul className="mt-3 divide-y divide-border border-y border-border text-sm">
           {o.items?.map((it) => (
             <li key={it.id} className="flex items-baseline justify-between gap-4 py-3">
               <span>
-                <span className="font-normal">{it.title}</span>
+                <span className="font-medium">{it.title}</span>
                 {Object.keys(it.attrs).length > 0 && (
-                  <span className="block text-xs text-sand-ink">{attrsLabel(it.attrs)}</span>
+                  <span className="block text-xs text-muted-foreground">{attrsLabel(it.attrs)}</span>
                 )}
               </span>
               <span className="whitespace-nowrap">
@@ -118,8 +118,8 @@ function OrderDetails({ o }: { o: Order }) {
           )}
           <dt>Shipping</dt>
           <dd className="text-right">{taka(o.shipping_fee)}</dd>
-          <dt className="font-normal">Total, cash on delivery</dt>
-          <dd className="text-right font-normal">{taka(o.total)}</dd>
+          <dt className="font-medium">Total, cash on delivery</dt>
+          <dd className="text-right font-medium">{taka(o.total)}</dd>
         </dl>
       </div>
 
@@ -141,7 +141,7 @@ function OrderDetails({ o }: { o: Order }) {
                   move.mutate(s);
                 }
               }}
-              className={s === "cancelled" ? `${secondaryButton} border-danger text-danger` : primaryButton}
+              className={s === "cancelled" ? dangerButton : primaryButton}
             >
               {actionLabel[s]}
             </button>

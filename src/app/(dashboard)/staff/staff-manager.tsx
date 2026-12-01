@@ -18,7 +18,7 @@ export default function StaffManager() {
   if (!isOwner) return <p className="text-sm">Only the owner can manage staff.</p>;
 
   return (
-    <section className="flex max-w-6xl flex-col gap-8">
+    <section className="flex flex-col gap-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className={eyebrow}>Team</p>
@@ -42,7 +42,7 @@ export default function StaffManager() {
       )}
 
       {list.isPending ? (
-        <p className="text-sm text-sand-ink">Loading…</p>
+        <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <button type="button" onClick={() => list.refetch()} className="self-start text-sm underline underline-offset-4">
           Couldn&apos;t load staff. Retry
@@ -50,7 +50,7 @@ export default function StaffManager() {
       ) : (
         <div className={tableBox}>
           <table className={table}>
-            <thead className="border-b border-line">
+            <thead className="border-b border-border">
               <tr>
                 {["Name", "Email", "Role", "Sections", "Status", "Last login"].map((h) => (
                   <th key={h} scope="col" className={th}>
@@ -64,16 +64,16 @@ export default function StaffManager() {
             </thead>
             <tbody>
               {list.data.map((s) => (
-                <tr key={s.id} className="border-b border-line last:border-0">
-                  <td className={`${td} font-normal whitespace-nowrap`}>
+                <tr key={s.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
+                  <td className={`${td} font-medium whitespace-nowrap`}>
                     {s.name}
-                    {s.id === me.id && <span className="ml-2 text-xs font-light text-sand-ink">(you)</span>}
+                    {s.id === me.id && <span className="ml-2 text-xs text-muted-foreground">(you)</span>}
                   </td>
                   <td data-label="Email" className={td}>{s.email}</td>
                   <td data-label="Role" className={td}>
                     <span
-                      className={`inline-block rounded-full px-3 py-1 text-[11px] tracking-[0.08em] uppercase ${
-                        s.role === "owner" ? "bg-navy text-light" : "bg-sand text-sand-ink"
+                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium capitalize ${
+                        s.role === "owner" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                       }`}
                     >
                       {s.role}
@@ -89,12 +89,12 @@ export default function StaffManager() {
                     <span className="inline-flex items-center gap-2">
                       <span
                         aria-hidden
-                        className={`size-2 rounded-full ${s.active ? "bg-navy" : "border border-ink/50"}`}
+                        className={`size-2 rounded-full ${s.active ? "bg-green-500" : "border border-input"}`}
                       />
                       {s.active ? "Active" : "Disabled"}
                     </span>
                   </td>
-                  <td data-label="Last login" className={`${td} whitespace-nowrap text-sand-ink`}>
+                  <td data-label="Last login" className={`${td} whitespace-nowrap text-muted-foreground`}>
                     {s.last_login_at ? new Date(s.last_login_at).toLocaleString() : "Never"}
                   </td>
                   <td className={`${td} text-right`}>

@@ -1,37 +1,70 @@
 @import "tailwindcss";
 
-/* Vodor brand tokens, the same names and values as the shop (vodor/src/app/globals.css):
-   bg-bg, text-ink, bg-navy, text-light, bg-sand, text-sand-ink, font-dosis, font-italiana. */
+/* Theme copied from the vent-sports admin (shadcn new-york, neutral): near-black
+   sidebar, orange primary, light grey page, white cards, Inter. */
 @theme {
-  --color-bg: #f6f3ec;
-  --color-ink: #545454;
-  --color-light: #f6f3ec;
-  --color-sand: #ebddc6;
-  --color-sand-ink: #7b7260;
-  --color-navy: #0a1724;
-  --color-wordmark: #e9dfcf; /* the shop's logo colour on dark backgrounds */
-  --color-danger: #c32d38; /* the shop checkout's error red */
-  --color-danger-bg: #fddede;
-  --color-surface: #fcfbf8;
-  --color-line: rgb(84 84 84 / 0.2);
-  --color-chart: #3a6ea5; /* chart series: navy's hue, light enough to read as data (passes the dataviz palette checks) */
+  --color-background: hsl(0 0% 100%);
+  --color-foreground: hsl(223 17% 8%);
+  --color-card: hsl(0 0% 100%);
+  --color-primary: hsl(27 100% 50%);
+  --color-primary-foreground: hsl(0 0% 100%);
+  --color-muted: hsl(220 10% 95%);
+  --color-muted-foreground: hsl(220 10% 45%);
+  --color-accent: hsl(27 100% 95%);
+  --color-accent-foreground: hsl(223 17% 8%);
+  --color-destructive: hsl(0 84% 60%);
+  --color-border: hsl(220 10% 88%);
+  --color-input: hsl(220 10% 88%);
+  --color-ring: hsl(27 100% 50%);
+  --color-sidebar: hsl(223 17% 8%);
+  --color-sidebar-foreground: hsl(220 10% 85%);
+  --color-sidebar-accent: hsl(223 15% 15%);
+  --color-sidebar-border: hsl(223 15% 18%);
+  /* the sales chart's line: vent's chart-1. Under 3:1 on white, so the report's table of
+     every day carries the values (dataviz palette check). */
+  --color-chart: #ff7300; /* hex: the chart adds a hex alpha for its area wash */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
 }
 
 @theme inline {
-  --font-sans: var(--ff-hanken), Helvetica, Arial, sans-serif;
-  --font-dosis: var(--ff-dosis), sans-serif;
-  --font-italiana: var(--ff-italiana), serif;
+  --font-sans: var(--ff-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before {
+    border-color: var(--color-border);
+  }
 }
 
 body {
-  background: var(--color-bg);
-  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-muted) 30%, var(--color-background));
+  color: var(--color-foreground);
   font-family: var(--font-sans);
-  font-weight: 300;
+  font-feature-settings:
+    "rlig" 1,
+    "calt" 1;
 }
 
 ::selection {
-  background: var(--color-sand);
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+
+/* vent's thin scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-muted);
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-muted-foreground) 30%, transparent);
+  border-radius: 3px;
 }
 
 /* Lists on phones: one card per table row, each cell labelled from its
@@ -52,8 +85,10 @@ body {
     clip-path: inset(50%);
   }
   .card-table tr {
-    border: 1px solid var(--color-line);
-    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    background: var(--color-card);
+    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
     padding: 0.75rem 1rem;
   }
   .card-table tr + tr {
@@ -75,11 +110,9 @@ body {
     position: absolute;
     left: 0;
     top: 0.5rem;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--color-sand-ink);
+    color: var(--color-muted-foreground);
   }
 }
 

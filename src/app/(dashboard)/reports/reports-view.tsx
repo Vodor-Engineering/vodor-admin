@@ -48,7 +48,7 @@ export default function ReportsView() {
   const shownTo = to ?? r?.to ?? "";
 
   return (
-    <section className="flex max-w-5xl flex-col gap-8">
+    <section className="flex flex-col gap-8">
       <header>
         <p className={eyebrow}>Reports</p>
         <h1 className={`${pageTitle} mt-2`}>Sales</h1>
@@ -92,14 +92,14 @@ export default function ReportsView() {
             <span className={fieldLabel}>To</span>
             <input key={shownTo} name="to" type="date" defaultValue={shownTo} className={`${input} w-40`} />
           </label>
-          <button type="submit" className={`${smallButton} h-11`}>
+          <button type="submit" className={`${smallButton} h-9`}>
             Show
           </button>
         </form>
       </div>
 
       {report.isPending ? (
-        <p className="text-sm text-sand-ink">Loading…</p>
+        <p className="text-sm text-muted-foreground">Loading…</p>
       ) : report.isError ? (
         report.error instanceof ApiError && report.error.status === 400 ? (
           <p role="alert" className={alertBox}>
@@ -116,15 +116,15 @@ export default function ReportsView() {
               ["Sales", taka(report.data.total.sales), "the value of those orders"],
               ["Revenue", taka(report.data.total.revenue), "cash collected from completed orders"],
             ].map(([label, value, note]) => (
-              <li key={label} className="flex flex-col gap-1 border border-line bg-surface p-5">
-                <span className="text-[11px] font-medium tracking-[0.12em] text-sand-ink uppercase">{label}</span>
-                <span className="font-dosis text-3xl font-light text-ink">{value}</span>
-                <span className="text-xs text-sand-ink">{note}</span>
+              <li key={label} className="flex flex-col gap-1 rounded-xl border bg-card shadow-sm p-5">
+                <span className="text-sm font-medium text-muted-foreground">{label}</span>
+                <span className="text-2xl font-bold text-foreground">{value}</span>
+                <span className="text-xs text-muted-foreground">{note}</span>
               </li>
             ))}
           </ul>
 
-          <figure className="flex flex-col gap-4 border border-line bg-surface p-5">
+          <figure className="flex flex-col gap-4 rounded-xl border bg-card shadow-sm p-5">
             <figcaption className="flex flex-wrap items-center justify-between gap-3">
               <h2 className={sectionTitle}>Sales by day</h2>
               <button
@@ -142,7 +142,7 @@ export default function ReportsView() {
           <div className={tableBox}>
             <table className={table}>
               <caption className="sr-only">Sales by day, newest first</caption>
-              <thead className="border-b border-line">
+              <thead className="border-b border-border">
                 <tr>
                   {["Day", "Orders", "Sales", "Revenue"].map((h) => (
                     <th key={h} scope="col" className={th}>
@@ -155,9 +155,9 @@ export default function ReportsView() {
                 {report.data.days.toReversed().map((d) => (
                   <tr
                     key={d.date}
-                    className={`border-b border-line last:border-0 ${d.orders ? "" : "text-sand-ink"}`}
+                    className={`border-b border-border transition-colors last:border-0 hover:bg-muted/50 ${d.orders ? "" : "text-muted-foreground"}`}
                   >
-                    <td className={`${td} font-normal whitespace-nowrap`}>{dayLabel(d.date)}</td>
+                    <td className={`${td} font-medium whitespace-nowrap`}>{dayLabel(d.date)}</td>
                     <td data-label="Orders" className={td}>{d.orders}</td>
                     <td data-label="Sales" className={td}>{taka(d.sales)}</td>
                     <td data-label="Revenue" className={td}>{taka(d.revenue)}</td>

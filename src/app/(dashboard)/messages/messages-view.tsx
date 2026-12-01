@@ -15,7 +15,7 @@ export default function MessagesView() {
   const list = useQuery(inquiriesQuery({ unread, page }));
 
   return (
-    <section className="flex max-w-4xl flex-col gap-8">
+    <section className="flex flex-col gap-8">
       <header>
         <p className={eyebrow}>Contact form</p>
         <h1 className={`${pageTitle} mt-2`}>Messages</h1>
@@ -40,7 +40,7 @@ export default function MessagesView() {
       </div>
 
       {list.isPending ? (
-        <p className="text-sm text-sand-ink">Loading…</p>
+        <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
       ) : list.data.inquiries.length === 0 ? (
@@ -72,11 +72,11 @@ function Message({ m }: { m: Inquiry }) {
   return (
     <li
       aria-label={`Message from ${m.name}`}
-      className={`flex flex-col gap-3 border p-5 text-sm ${m.read ? "border-line" : "border-navy/40 bg-surface"}`}
+      className={`flex flex-col gap-3 rounded-xl border p-5 text-sm shadow-sm ${m.read ? "bg-card" : "border-primary/40 bg-accent/50"}`}
     >
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <p className="font-normal">
-          {!m.read && <span aria-label="Unread" className="mr-2 inline-block size-2 rounded-full bg-navy" />}
+        <p className="font-medium">
+          {!m.read && <span aria-label="Unread" className="mr-2 inline-block size-2 rounded-full bg-primary" />}
           {m.name}
         </p>
         {m.phone && (
@@ -89,7 +89,7 @@ function Message({ m }: { m: Inquiry }) {
             {m.email}
           </a>
         )}
-        <span className="ml-auto text-xs text-sand-ink">{dateTime(m.created_at)}</span>
+        <span className="ml-auto text-xs text-muted-foreground">{dateTime(m.created_at)}</span>
       </div>
       <p className="whitespace-pre-line">{m.message}</p>
       {error && (
@@ -107,7 +107,7 @@ function Message({ m }: { m: Inquiry }) {
           onClick={() => {
             if (confirm(`Delete the message from ${m.name}?`)) remove.mutate();
           }}
-          className="cursor-pointer text-xs text-danger underline-offset-4 hover:underline disabled:opacity-50"
+          className="cursor-pointer text-xs text-red-600 underline-offset-4 hover:underline disabled:opacity-50"
         >
           Delete
         </button>

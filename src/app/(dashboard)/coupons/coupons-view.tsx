@@ -39,12 +39,12 @@ const runs = (c: Coupon) => {
 
 const status = (c: Coupon, now: number) =>
   !c.active
-    ? { label: "Off", style: "bg-sand text-sand-ink" }
+    ? { label: "Off", style: "bg-gray-100 text-gray-800" }
     : c.ends_at && now >= Date.parse(c.ends_at)
-      ? { label: "Ended", style: "bg-sand text-sand-ink" }
+      ? { label: "Ended", style: "bg-gray-100 text-gray-800" }
       : c.starts_at && now < Date.parse(c.starts_at)
-        ? { label: "Scheduled", style: "border border-navy text-navy" }
-        : { label: "Active", style: "bg-navy text-light" };
+        ? { label: "Scheduled", style: "bg-blue-100 text-blue-800" }
+        : { label: "Active", style: "bg-green-100 text-green-800" };
 
 // ?id=new adds a coupon; ?id=<id> edits one.
 export default function CouponsView() {
@@ -55,7 +55,7 @@ export default function CouponsView() {
   const [now] = useState(Date.now); // status as of opening the page
 
   return (
-    <section className="flex max-w-5xl flex-col gap-8">
+    <section className="flex flex-col gap-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className={eyebrow}>Marketing</p>
@@ -68,7 +68,7 @@ export default function CouponsView() {
       </header>
 
       {list.isPending ? (
-        <p className="text-sm text-sand-ink">Loading…</p>
+        <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
       ) : list.data.length === 0 ? (
@@ -76,7 +76,7 @@ export default function CouponsView() {
       ) : (
         <div className={tableBox}>
           <table className={table}>
-            <thead className="border-b border-line">
+            <thead className="border-b border-border">
               <tr>
                 {["Code", "Discount", "Runs", "Max uses", "Status"].map((h) => (
                   <th key={h} scope="col" className={th}>
@@ -92,8 +92,8 @@ export default function CouponsView() {
               {list.data.map((c) => {
                 const s = status(c, now);
                 return (
-                  <tr key={c.id} className="border-b border-line last:border-0">
-                    <td className={`${td} font-normal tracking-[0.06em]`}>{c.code}</td>
+                  <tr key={c.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
+                    <td className={`${td} font-mono font-medium`}>{c.code}</td>
                     <td data-label="Discount" className={td}>{discount(c)}</td>
                     <td data-label="Runs" className={td}>{runs(c)}</td>
                     <td data-label="Max uses" className={td}>{c.max_uses ?? "No limit"}</td>
@@ -159,7 +159,7 @@ function CouponDialog({ coupon, onClose }: { coupon: Coupon | null; onClose: () 
         }}
         className="flex flex-col gap-6 p-6 md:p-8"
       >
-        <h2 className="font-dosis text-2xl font-light tracking-wide">{title}</h2>
+        <h2 className="text-lg leading-none font-semibold">{title}</h2>
         <label className="flex flex-col gap-2">
           <span className={fieldLabel}>Code</span>
           <input
@@ -215,7 +215,7 @@ function CouponDialog({ coupon, onClose }: { coupon: Coupon | null; onClose: () 
 
         <fieldset className="flex flex-col gap-3">
           <legend className={`${fieldLabel} mb-2`}>Dates</legend>
-          <p className="text-xs text-sand-ink">
+          <p className="text-xs text-muted-foreground">
             Optional. Dhaka time: the code works from the start of the first day to the end of the last.
           </p>
           <div className="grid gap-5 sm:grid-cols-2">
@@ -250,11 +250,11 @@ function CouponDialog({ coupon, onClose }: { coupon: Coupon | null; onClose: () 
             placeholder="No limit"
             className={input}
           />
-          <span className="text-xs text-sand-ink">Every order that isn&apos;t cancelled counts as a use.</span>
+          <span className="text-xs text-muted-foreground">Every order that isn&apos;t cancelled counts as a use.</span>
         </label>
 
         <label className="flex items-center gap-3 text-sm">
-          <input type="checkbox" name="active" defaultChecked={coupon?.active ?? true} className="size-4 accent-navy" />
+          <input type="checkbox" name="active" defaultChecked={coupon?.active ?? true} className="size-4 accent-primary" />
           On (buyers can use it)
         </label>
 
@@ -263,7 +263,7 @@ function CouponDialog({ coupon, onClose }: { coupon: Coupon | null; onClose: () 
             {error instanceof ApiError ? error.message : "Can't reach the server. Try again."}
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
+        <div className="flex flex-wrap items-center gap-3 border-t border-border pt-6">
           <button type="submit" disabled={save.isPending} className={primaryButton}>
             {save.isPending ? "Saving…" : "Save"}
           </button>
@@ -278,7 +278,7 @@ function CouponDialog({ coupon, onClose }: { coupon: Coupon | null; onClose: () 
                 if (confirm(`Delete ${coupon.code}? Buyers can't use it any more; past orders keep their discount.`))
                   remove.mutate(coupon.id);
               }}
-              className="ml-auto cursor-pointer text-sm text-danger underline-offset-4 hover:underline disabled:opacity-50"
+              className="ml-auto cursor-pointer text-sm text-red-600 underline-offset-4 hover:underline disabled:opacity-50"
             >
               Delete
             </button>

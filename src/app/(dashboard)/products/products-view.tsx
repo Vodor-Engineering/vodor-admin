@@ -18,7 +18,7 @@ export default function ProductsView() {
   const list = useQuery(productsQuery({ q, page }));
 
   return (
-    <section className="flex max-w-6xl flex-col gap-8">
+    <section className="flex flex-col gap-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className={eyebrow}>Catalog</p>
@@ -33,7 +33,7 @@ export default function ProductsView() {
       <SearchBox value={q} label="Search products" placeholder="Product name" onSearch={(v) => set({ q: v, page: null })} />
 
       {list.isPending ? (
-        <p className="text-sm text-sand-ink">Loading…</p>
+        <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
       ) : list.data.products.length === 0 ? (
@@ -42,7 +42,7 @@ export default function ProductsView() {
         <>
           <div className={tableBox}>
             <table className={table}>
-              <thead className="border-b border-line">
+              <thead className="border-b border-border">
                 <tr>
                   {["Product", "Category", "Price", "Stock", "Status"].map((h) => (
                     <th key={h} scope="col" className={th}>
@@ -58,18 +58,18 @@ export default function ProductsView() {
                 {list.data.products.map((p) => {
                   const stock = (p.variants ?? []).reduce((n, v) => n + v.stock, 0);
                   return (
-                    <tr key={p.id} className="border-b border-line last:border-0">
-                      <td className={`${td} font-normal`}>{p.title}</td>
+                    <tr key={p.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
+                      <td className={`${td} font-medium`}>{p.title}</td>
                       <td data-label="Category" className={td}>{p.category?.name ?? "None"}</td>
                       <td data-label="Price" className={`${td} whitespace-nowrap`}>{taka(p.price)}</td>
-                      <td data-label="Stock" className={`${td} whitespace-nowrap ${stock ? "" : "text-danger"}`}>
+                      <td data-label="Stock" className={`${td} whitespace-nowrap ${stock ? "" : "text-red-600"}`}>
                         {stock ? `${stock} pcs` : "Out of stock"}
                       </td>
                       <td data-label="Status" className={`${td} whitespace-nowrap`}>
-                        <span className={`${badge} ${p.active ? "bg-navy text-light" : "bg-sand text-sand-ink"}`}>
+                        <span className={`${badge} ${p.active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
                           {p.active ? "On shop" : "Draft"}
                         </span>
-                        {p.featured && <span className="ml-2 text-xs text-sand-ink">Featured</span>}
+                        {p.featured && <span className="ml-2 text-xs text-muted-foreground">Featured</span>}
                       </td>
                       <td className={`${td} text-right`}>
                         <button type="button" onClick={() => set({ id: p.id })} className={smallButton}>

@@ -28,13 +28,13 @@ export default function SalesChart({ days }: { days: SalesReport["days"] }) {
   useEffect(() => {
     const css = getComputedStyle(document.documentElement);
     const token = (name: string) => css.getPropertyValue(name).trim();
-    const [series, line, text, surface, navy, light] = [
+    const [series, line, text, surface, tooltipBg, tooltipText] = [
       "--color-chart",
-      "--color-line",
-      "--color-sand-ink",
-      "--color-surface",
-      "--color-navy",
-      "--color-light",
+      "--color-border",
+      "--color-muted-foreground",
+      "--color-card",
+      "--color-foreground",
+      "--color-background",
     ].map(token);
     const font = { family: getComputedStyle(document.body).fontFamily, size: 11 };
     // Axis ticks in full under 10,000, compact once the axis reaches it.
@@ -111,9 +111,9 @@ export default function SalesChart({ days }: { days: SalesReport["days"] }) {
         plugins: {
           tooltip: {
             displayColors: false,
-            backgroundColor: navy,
-            titleColor: light,
-            bodyColor: light,
+            backgroundColor: tooltipBg,
+            titleColor: tooltipText,
+            bodyColor: tooltipText,
             titleFont: { ...font, weight: "normal" },
             bodyFont: { ...font, size: 12 },
             padding: 10,

@@ -19,7 +19,7 @@ export default function OrdersView() {
   const list = useQuery(ordersQuery({ status, q, page }));
 
   return (
-    <section className="flex max-w-6xl flex-col gap-8">
+    <section className="flex flex-col gap-8">
       <header>
         <p className={eyebrow}>Sales</p>
         <h1 className={`${pageTitle} mt-2`}>Orders</h1>
@@ -49,7 +49,7 @@ export default function OrdersView() {
       </div>
 
       {list.isPending ? (
-        <p className="text-sm text-sand-ink">Loading…</p>
+        <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
       ) : list.data.orders.length === 0 ? (
@@ -58,7 +58,7 @@ export default function OrdersView() {
         <>
           <div className={tableBox}>
             <table className={table}>
-              <thead className="border-b border-line">
+              <thead className="border-b border-border">
                 <tr>
                   {["Order", "Placed", "Customer", "Zone", "Total", "Status"].map((h) => (
                     <th key={h} scope="col" className={th}>
@@ -72,12 +72,12 @@ export default function OrdersView() {
               </thead>
               <tbody>
                 {list.data.orders.map((o) => (
-                  <tr key={o.id} className="border-b border-line last:border-0">
-                    <td className={`${td} font-normal`}>#{o.number}</td>
+                  <tr key={o.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
+                    <td className={`${td} font-medium`}>#{o.number}</td>
                     <td data-label="Placed" className={`${td} whitespace-nowrap`}>{dateTime(o.created_at)}</td>
                     <td data-label="Customer" className={td}>
                       {o.name}
-                      <span className="block text-xs text-sand-ink">{o.phone}</span>
+                      <span className="block text-xs text-muted-foreground">{o.phone}</span>
                     </td>
                     <td data-label="Zone" className={td}>{o.zone}</td>
                     <td data-label="Total" className={`${td} whitespace-nowrap`}>{taka(o.total)}</td>

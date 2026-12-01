@@ -1,52 +1,61 @@
-// Shared Tailwind classes, styled after the shop: square fields, pill buttons in
-// navy, small uppercase labels.
-export const input =
-  "h-11 w-full border border-ink/30 bg-white/70 px-4 text-[15px] font-normal text-ink outline-none transition-colors placeholder:text-ink/40 hover:border-ink/50 focus:border-navy focus:bg-white";
+// Shared Tailwind classes, copied from the vent-sports admin's shadcn components
+// (new-york): rounded fields and buttons, orange primary, sentence-case labels.
+const focusRing = "outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
-export const fieldLabel = "text-[11px] font-medium uppercase tracking-[0.12em] text-sand-ink";
+export const input = `h-9 w-full min-w-0 rounded-md border border-input bg-background px-3 py-1 text-base text-foreground shadow-xs transition-[color,box-shadow] placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 md:text-sm ${focusRing}`;
 
-const pill =
-  "inline-flex cursor-pointer items-center justify-center rounded-full uppercase tracking-[0.06em] transition-opacity hover:opacity-80 disabled:cursor-default disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+export const fieldLabel = "text-sm leading-none font-medium text-foreground";
 
-export const primaryButton = `${pill} h-11 bg-navy px-7 text-sm text-light`;
+const button = `inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 ${focusRing}`;
 
-export const secondaryButton = `${pill} h-11 border border-ink px-7 text-sm text-ink`;
+export const primaryButton = `${button} h-9 bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90`;
 
-export const smallButton = `${pill} h-8 border border-ink/40 px-4 text-xs text-ink`;
+// vent's "outline" button.
+export const secondaryButton = `${button} h-9 border bg-background px-4 py-2 shadow-xs hover:bg-accent hover:text-accent-foreground`;
 
-// A pill checkbox / radio: <label className={toggleLabel}><input className={toggleInput} /><span className={toggle}>.
-// The input is invisible but covers the pill, so a click anywhere on it hits the real control.
+export const dangerButton = `${button} h-9 bg-destructive px-4 py-2 text-white hover:bg-destructive/90`;
+
+export const smallButton = `${button} h-8 gap-1.5 border bg-background px-3 shadow-xs hover:bg-accent hover:text-accent-foreground`;
+
+// A checkbox / radio chip: <label className={toggleLabel}><input className={toggleInput} /><span className={toggle}>.
+// The input is invisible but covers the chip, so a click anywhere on it hits the real control.
 export const toggleLabel = "relative inline-flex";
 export const toggleInput = "peer absolute inset-0 z-10 cursor-pointer opacity-0 disabled:cursor-default";
 export const toggle =
-  "inline-flex h-9 items-center rounded-full border border-ink/40 px-4 text-sm capitalize transition-colors peer-hover:border-ink peer-checked:border-navy peer-checked:bg-navy peer-checked:text-light peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy peer-disabled:opacity-50";
+  "inline-flex h-8 items-center rounded-md border bg-background px-3 text-sm font-medium capitalize shadow-xs transition-colors peer-hover:bg-accent peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:border-ring peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50 peer-disabled:opacity-50";
 
-export const alertBox = "border-l-2 border-danger bg-danger-bg px-4 py-3 text-sm text-ink";
+export const alertBox = "rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700";
 
-export const eyebrow = "text-[11px] font-medium uppercase tracking-[0.2em] text-sand-ink";
+export const eyebrow = "text-sm text-muted-foreground";
 
-export const pageTitle = "font-dosis text-3xl font-light tracking-wide text-ink";
+export const pageTitle = "text-2xl font-bold text-foreground";
 
 // Lists: <div className={tableBox}><table className={table}> with th / td cells.
 // relative: keeps the sr-only "Actions" header inside the scroll box, so it can't widen the page.
 // On phones each row is a card (card-table in globals.css): give every td but the
 // first (the card's title) and the actions cell a data-label with its column name.
-export const tableBox = "relative overflow-x-auto border border-line bg-surface max-md:border-0 max-md:bg-transparent";
+export const tableBox =
+  "relative overflow-x-auto rounded-xl border bg-card shadow-sm max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:shadow-none";
 export const table = "card-table w-full text-left text-sm";
-export const th = "px-4 py-3 text-[11px] font-medium tracking-[0.12em] text-sand-ink uppercase";
-export const td = "px-4 py-4 align-middle";
+export const th = "h-10 px-4 align-middle font-medium whitespace-nowrap text-foreground";
+export const td = "px-4 py-3 align-middle";
 
-// A filter pill: a <button aria-pressed> that turns navy when pressed.
-export const filterPill =
-  "inline-flex h-9 cursor-pointer items-center rounded-full border border-ink/40 px-4 text-sm capitalize transition-colors hover:border-ink aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy";
+// A filter button: a <button aria-pressed> that turns orange when pressed (vent's outline / default sm buttons).
+export const filterPill = `${button} h-8 border bg-background px-3 capitalize shadow-xs hover:bg-accent aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground`;
 
-export const badge = "inline-block rounded-full px-3 py-1 text-[11px] tracking-[0.08em] whitespace-nowrap uppercase";
+export const badge =
+  "inline-flex w-fit shrink-0 items-center justify-center gap-1 rounded-full border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap capitalize";
 
+// vent's order status colours.
 export const statusBadge = {
-  pending: `${badge} bg-sand text-sand-ink`,
-  processing: `${badge} border border-navy text-navy`,
-  completed: `${badge} bg-navy text-light`,
-  cancelled: `${badge} bg-danger-bg text-danger`,
+  pending: `${badge} bg-yellow-100 text-yellow-800`,
+  processing: `${badge} bg-blue-100 text-blue-800`,
+  completed: `${badge} bg-green-100 text-green-800`,
+  cancelled: `${badge} bg-red-100 text-red-800`,
 };
 
-export const sectionTitle = "font-dosis text-lg font-light tracking-[0.08em] uppercase";
+export const sectionTitle = "leading-none font-semibold text-foreground";
+
+// vent's card and dialog title.
+export const card = "rounded-xl border bg-card shadow-sm";
+export const dialogTitle = "text-lg leading-none font-semibold";

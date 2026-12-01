@@ -12,7 +12,7 @@ export default function Home() {
   if (!me) return null; // the layout shows loading / redirects
 
   return (
-    <section className="flex max-w-5xl flex-col gap-10">
+    <section className="flex flex-col gap-10">
       <header>
         <p className={eyebrow}>Dashboard</p>
         <h1 className={`${pageTitle} mt-2`}>Welcome, {me.name}</h1>
@@ -24,11 +24,11 @@ export default function Home() {
       {me.sections.includes("dashboard") ? (
         <Stats me={me} />
       ) : (
-        <div className="border border-line bg-surface p-6 md:p-8">
+        <div className="rounded-xl border bg-card shadow-sm p-6 md:p-8">
           <h2 className={sectionTitle}>Your sections</h2>
           <ul className="mt-4 flex flex-wrap gap-2 text-sm">
             {me.sections.map((s) => (
-              <li key={s} className="rounded-full bg-sand px-4 py-1.5 text-sand-ink capitalize">
+              <li key={s} className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground capitalize">
                 {s}
               </li>
             ))}
@@ -43,7 +43,7 @@ type Card = { label: string; value: string; note: string; href?: string };
 
 function Stats({ me }: { me: Staff }) {
   const res = useQuery(dashboardQuery);
-  if (res.isPending) return <p className="text-sm text-sand-ink">Loading…</p>;
+  if (res.isPending) return <p className="text-sm text-muted-foreground">Loading…</p>;
   if (res.isError) return <LoadError error={res.error} retry={res.refetch} />;
 
   const d: Dashboard = res.data;
@@ -85,16 +85,16 @@ function Stats({ me }: { me: Staff }) {
             {cards.map((c) => {
               const body = (
                 <>
-                  <span className="text-[11px] font-medium tracking-[0.12em] text-sand-ink uppercase">{c.label}</span>
-                  <span className="font-dosis text-3xl font-light text-ink">{c.value}</span>
-                  <span className="text-xs text-sand-ink">{c.note}</span>
+                  <span className="text-sm font-medium text-muted-foreground">{c.label}</span>
+                  <span className="text-2xl font-bold text-foreground">{c.value}</span>
+                  <span className="text-xs text-muted-foreground">{c.note}</span>
                 </>
               );
-              const box = "flex h-full flex-col gap-1 border border-line bg-surface p-5";
+              const box = "flex h-full flex-col gap-1 rounded-xl border bg-card shadow-sm p-5";
               return (
                 <li key={c.label}>
                   {c.href ? (
-                    <Link href={c.href} className={`${box} transition-colors hover:border-navy`}>
+                    <Link href={c.href} className={`${box} transition-colors hover:border-primary`}>
                       {body}
                     </Link>
                   ) : (
