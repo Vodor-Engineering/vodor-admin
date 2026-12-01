@@ -83,6 +83,7 @@ test("staff write a page in sections, edit it, then delete it", async ({ page })
   await first.getByRole("textbox", { name: "Text" }).click();
   await page.keyboard.type("Within ");
   await first.getByRole("button", { name: "Bold" }).click();
+  await expect(first.getByRole("textbox", { name: "Text" })).toBeFocused(); // TipTap gives focus back a frame after the click
   await page.keyboard.type("14 days");
   const second = form.getByRole("group", { name: "Section 2" });
   await second.getByLabel("Title").fill("Exchanges");
