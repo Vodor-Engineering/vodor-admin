@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import LoadError from "@/components/load-error";
 import { meQuery, staffQuery, type StaffMember } from "@/lib/api";
 import { eyebrow, pageTitle, primaryButton, smallButton, table, tableBox, td, th } from "@/lib/styles";
 import StaffForm from "./staff-form";
@@ -44,9 +45,7 @@ export default function StaffManager() {
       {list.isPending ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
-        <button type="button" onClick={() => list.refetch()} className="self-start text-sm underline underline-offset-4">
-          Couldn&apos;t load staff. Retry
-        </button>
+        <LoadError error={list.error} retry={list.refetch} />
       ) : (
         <div className={tableBox}>
           <table className={table}>

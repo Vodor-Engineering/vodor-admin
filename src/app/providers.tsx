@@ -1,10 +1,18 @@
 "use client";
 
-import { environmentManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ApiError } from "@/lib/api";
+import { environmentManager, MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ApiError, isUnauthenticated } from "@/lib/api";
+
+// Any 401 means the session ended (it expired, was logged out elsewhere, the password changed or the
+// account was disabled), so start again at login. A full load drops this session's cached data.
+const onError = (error: Error) => {
+  if (isUnauthenticated(error) && window.location.pathname !== "/login") window.location.replace("/login");
+};
 
 function makeQueryClient() {
   return new QueryClient({
+    queryCache: new QueryCache({ onError }),
+    mutationCache: new MutationCache({ onError }),
     defaultOptions: {
       queries: {
         staleTime: 60 * 1000,
