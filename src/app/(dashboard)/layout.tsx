@@ -23,8 +23,8 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
 import Logo from "@/components/logo";
 import { isUnauthenticated, logout, meQuery } from "@/lib/api";
 
@@ -52,17 +52,12 @@ const navLink = (active: boolean) =>
 
 const collapsedKey = "vodor-sidebar-collapsed";
 
-// Client-side guard. The API is the real gate: the session cookie belongs to the
-// API host, so proxy.ts can't read it. Every page in this group needs a login.
+// Client-side guard: a 401 sends the browser to /login (providers.tsx). The API is the real gate:
+// the session cookie belongs to the API host, so proxy.ts can't read it. Every page in this group needs a login.
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
   const pathname = usePathname();
   const me = useQuery(meQuery);
   const signedOut = isUnauthenticated(me.error);
-
-  useEffect(() => {
-    if (signedOut) router.replace("/login");
-  }, [signedOut, router]);
 
   const logoutMutation = useMutation({
     mutationFn: logout,

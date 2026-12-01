@@ -24,7 +24,8 @@ async function request(path: string, init?: RequestInit) {
   });
   const body = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {
-    throw new ApiError(res.status, body?.error?.code ?? "http_error", body?.error?.message ?? res.statusText);
+    // A proxy's own error page isn't our JSON, and statusText is empty over HTTP/2.
+    throw new ApiError(res.status, body?.error?.code ?? "http_error", body?.error?.message ?? "Something went wrong. Try again.");
   }
   return body as { data?: unknown; meta?: unknown } | null;
 }

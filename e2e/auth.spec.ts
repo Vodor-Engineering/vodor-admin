@@ -77,3 +77,16 @@ test("login survives a reload, and logout revokes the session", async ({ page, r
   const res = await request.get(ME, { headers: { Cookie: `vodor_admin=${session.value}` } });
   expect(res.status()).toBe(401);
 });
+
+test("when the session ends, the next click goes back to login", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(owner.email);
+  await page.getByLabel("Password", { exact: true }).fill(owner.password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("heading", { name: `Welcome, ${owner.name}` })).toBeVisible();
+
+  // As if it expired or was logged out on another device.
+  await page.context().clearCookies();
+  await page.getByRole("link", { name: "Orders", exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+});
