@@ -31,7 +31,7 @@ export default function BannersView() {
   const editing = list.data?.find((b) => b.id === id);
 
   return (
-    <section className="flex max-w-5xl flex-col gap-8">
+    <section className="flex flex-col gap-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className={eyebrow}>Content</p>
@@ -44,7 +44,7 @@ export default function BannersView() {
       </header>
 
       {list.isPending ? (
-        <p className="text-sm text-sand-ink">Loading…</p>
+        <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
       ) : list.data.length === 0 ? (
@@ -52,7 +52,7 @@ export default function BannersView() {
       ) : (
         <div className={tableBox}>
           <table className={table}>
-            <thead className="border-b border-line">
+            <thead className="border-b border-border">
               <tr>
                 {["Banner", "Link", "Position", "Status"].map((h) => (
                   <th key={h} scope="col" className={th}>
@@ -66,18 +66,18 @@ export default function BannersView() {
             </thead>
             <tbody>
               {list.data.map((b) => (
-                <tr key={b.id} className="border-b border-line last:border-0">
-                  <td className={`${td} font-normal`}>
+                <tr key={b.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
+                  <td className={`${td} font-medium`}>
                     <span className="flex items-center gap-3">
                       {/* eslint-disable-next-line @next/next/no-img-element -- already a small WebP, nothing to optimise */}
-                      <img src={b.image} alt="" className="h-10 w-16 shrink-0 border border-line object-cover" />
+                      <img src={b.image} alt="" className="h-10 w-16 shrink-0 rounded-md border border-border object-cover" />
                       {b.title || "Untitled"}
                     </span>
                   </td>
-                  <td data-label="Link" className={`${td} break-all text-sand-ink`}>{b.link || "None"}</td>
+                  <td data-label="Link" className={`${td} break-all text-muted-foreground`}>{b.link || "None"}</td>
                   <td data-label="Position" className={td}>{b.position}</td>
                   <td data-label="Status" className={td}>
-                    <span className={`${badge} ${b.active ? "bg-navy text-light" : "bg-sand text-sand-ink"}`}>
+                    <span className={`${badge} ${b.active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
                       {b.active ? "On shop" : "Hidden"}
                     </span>
                   </td>
@@ -135,10 +135,10 @@ function BannerDialog({ banner, onClose }: { banner: Banner | null; onClose: () 
         }}
         className="flex flex-col gap-6 p-6 md:p-8"
       >
-        <h2 className="font-dosis text-2xl font-light tracking-wide">{title}</h2>
+        <h2 className="text-lg leading-none font-semibold">{title}</h2>
         <fieldset className="flex flex-col gap-3">
           <legend className={`${fieldLabel} mb-2`}>Image</legend>
-          <p className="text-xs text-sand-ink">A wide photo works best. Any format: it&apos;s saved as a WebP.</p>
+          <p className="text-xs text-muted-foreground">A wide photo works best. Any format: it&apos;s saved as a WebP.</p>
           <ImagePicker label="Image" folder="banners" max={1} value={image} onChange={setImage} onBusy={setUploading} />
         </fieldset>
         <label className="flex flex-col gap-2">
@@ -166,7 +166,7 @@ function BannerDialog({ banner, onClose }: { banner: Banner | null; onClose: () 
           </label>
         </div>
         <label className="flex items-center gap-3 text-sm">
-          <input type="checkbox" name="active" defaultChecked={banner?.active ?? true} className="size-4 accent-navy" />
+          <input type="checkbox" name="active" defaultChecked={banner?.active ?? true} className="size-4 accent-primary" />
           On the shop (shown on the home page)
         </label>
         {error && (
@@ -174,7 +174,7 @@ function BannerDialog({ banner, onClose }: { banner: Banner | null; onClose: () 
             {error instanceof ApiError ? error.message : "Can't reach the server. Try again."}
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
+        <div className="flex flex-wrap items-center gap-3 border-t border-border pt-6">
           <button type="submit" disabled={save.isPending || uploading} className={primaryButton}>
             {save.isPending ? "Saving…" : "Save"}
           </button>
@@ -188,7 +188,7 @@ function BannerDialog({ banner, onClose }: { banner: Banner | null; onClose: () 
               onClick={() => {
                 if (confirm(`Delete ${banner.title || "this banner"}?`)) remove.mutate(banner.id);
               }}
-              className="ml-auto cursor-pointer text-sm text-danger underline-offset-4 hover:underline disabled:opacity-50"
+              className="ml-auto cursor-pointer text-sm text-red-600 underline-offset-4 hover:underline disabled:opacity-50"
             >
               Delete
             </button>

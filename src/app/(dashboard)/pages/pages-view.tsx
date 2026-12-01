@@ -31,7 +31,7 @@ export default function PagesView() {
   const editing = list.data?.find((p) => p.id === id);
 
   return (
-    <section className="flex max-w-4xl flex-col gap-8">
+    <section className="flex flex-col gap-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className={eyebrow}>Content</p>
@@ -44,7 +44,7 @@ export default function PagesView() {
       </header>
 
       {list.isPending ? (
-        <p className="text-sm text-sand-ink">Loading…</p>
+        <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
       ) : list.data.length === 0 ? (
@@ -52,7 +52,7 @@ export default function PagesView() {
       ) : (
         <div className={tableBox}>
           <table className={table}>
-            <thead className="border-b border-line">
+            <thead className="border-b border-border">
               <tr>
                 {["Page", "Slug", "Sections"].map((h) => (
                   <th key={h} scope="col" className={th}>
@@ -66,9 +66,9 @@ export default function PagesView() {
             </thead>
             <tbody>
               {list.data.map((p) => (
-                <tr key={p.id} className="border-b border-line last:border-0">
-                  <td className={`${td} font-normal`}>{p.title}</td>
-                  <td data-label="Slug" className={`${td} text-sand-ink`}>{p.slug}</td>
+                <tr key={p.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
+                  <td className={`${td} font-medium`}>{p.title}</td>
+                  <td data-label="Slug" className={`${td} text-muted-foreground`}>{p.slug}</td>
                   <td data-label="Sections" className={td}>{p.sections.length}</td>
                   <td className={`${td} text-right`}>
                     <button type="button" onClick={() => set({ id: p.id })} className={smallButton}>
@@ -126,7 +126,7 @@ function PageDialog({ page, onClose }: { page: SitePage | null; onClose: () => v
         }}
         className="flex flex-col gap-6 p-6 md:p-8"
       >
-        <h2 className="font-dosis text-2xl font-light tracking-wide">{title}</h2>
+        <h2 className="text-lg leading-none font-semibold">{title}</h2>
         <div className="grid gap-5 sm:grid-cols-2">
           <label className="flex flex-col gap-2">
             <span className={fieldLabel}>Page title</span>
@@ -160,9 +160,9 @@ function PageDialog({ page, onClose }: { page: SitePage | null; onClose: () => v
 
         <fieldset className="flex flex-col gap-5">
           <legend className={`${fieldLabel} mb-2`}>Sections</legend>
-          <p className="text-xs text-sand-ink">Shown in this order, like the questions on the policy page.</p>
+          <p className="text-xs text-muted-foreground">Shown in this order, like the questions on the policy page.</p>
           {sections.map((s, i) => (
-            <fieldset key={s.key} className="flex flex-col gap-3 border-l-2 border-line pl-4">
+            <fieldset key={s.key} className="flex flex-col gap-3 border-l-2 border-border pl-4">
               <legend className="mb-2 text-sm">Section {i + 1}</legend>
               <label className="flex flex-col gap-2">
                 <span className={fieldLabel}>Title</span>
@@ -177,7 +177,7 @@ function PageDialog({ page, onClose }: { page: SitePage | null; onClose: () => v
               <button
                 type="button"
                 onClick={() => setSections(sections.filter((x) => x.key !== s.key))}
-                className="cursor-pointer self-start text-sm text-danger underline-offset-4 hover:underline"
+                className="cursor-pointer self-start text-sm text-red-600 underline-offset-4 hover:underline"
               >
                 Remove<span className="sr-only"> section {i + 1}</span>
               </button>
@@ -199,7 +199,7 @@ function PageDialog({ page, onClose }: { page: SitePage | null; onClose: () => v
             {error instanceof ApiError ? error.message : "Can't reach the server. Try again."}
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
+        <div className="flex flex-wrap items-center gap-3 border-t border-border pt-6">
           <button type="submit" disabled={save.isPending} className={primaryButton}>
             {save.isPending ? "Saving…" : "Save"}
           </button>
@@ -213,7 +213,7 @@ function PageDialog({ page, onClose }: { page: SitePage | null; onClose: () => v
               onClick={() => {
                 if (confirm(`Delete ${page.title}? Links to it on the shop stop working.`)) remove.mutate(page.id);
               }}
-              className="ml-auto cursor-pointer text-sm text-danger underline-offset-4 hover:underline disabled:opacity-50"
+              className="ml-auto cursor-pointer text-sm text-red-600 underline-offset-4 hover:underline disabled:opacity-50"
             >
               Delete
             </button>

@@ -17,7 +17,7 @@ export default function AccountView() {
     : change.error && (change.error instanceof ApiError ? change.error.message : "Can't reach the server. Try again.");
 
   return (
-    <section className="flex max-w-xl flex-col gap-8">
+    <section className="mx-auto flex max-w-xl flex-col gap-8">
       <header>
         <p className={eyebrow}>Account</p>
         <h1 className={`${pageTitle} mt-2`}>Your account</h1>
@@ -39,9 +39,9 @@ export default function AccountView() {
           change.mutate({ current: String(f.get("current_password")), next }, { onSuccess: () => form.reset() });
         }}
         onChange={() => change.isSuccess && change.reset()}
-        className="flex flex-col gap-5 border border-line bg-surface p-6 md:p-8"
+        className="flex flex-col gap-5 rounded-xl border bg-card shadow-sm p-6 md:p-8"
       >
-        <h2 className="font-dosis text-xl font-light tracking-wide">Change password</h2>
+        <h2 className="leading-none font-semibold">Change password</h2>
         <label className="flex flex-col gap-2">
           <span className={fieldLabel}>Current password</span>
           <input name="current_password" type="password" autoComplete="current-password" required className={input} />
@@ -60,7 +60,7 @@ export default function AccountView() {
               className={input}
             />
           </label>
-          <span id="password-rule" className="text-xs text-sand-ink">
+          <span id="password-rule" className="text-xs text-muted-foreground">
             10 to 72 characters.
           </span>
         </div>
@@ -74,11 +74,11 @@ export default function AccountView() {
             {error}
           </p>
         )}
-        <div className="flex flex-col gap-3 border-t border-line pt-6">
+        <div className="flex flex-col gap-3 border-t border-border pt-6">
           <button type="submit" disabled={change.isPending} className={`${primaryButton} self-start`}>
             {change.isPending ? "Saving…" : "Change password"}
           </button>
-          <p role="status" className="text-sm text-sand-ink">
+          <p role="status" className="text-sm text-muted-foreground">
             {change.isSuccess ? "Password changed. Every other device is signed out; this one stays signed in." : ""}
           </p>
         </div>

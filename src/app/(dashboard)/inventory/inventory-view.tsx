@@ -24,7 +24,7 @@ export default function InventoryView() {
   const list = useQuery(stockQuery({ q, level, page }));
 
   return (
-    <section className="flex max-w-5xl flex-col gap-8">
+    <section className="flex flex-col gap-8">
       <header>
         <p className={eyebrow}>Catalog</p>
         <h1 className={`${pageTitle} mt-2`}>Inventory</h1>
@@ -49,7 +49,7 @@ export default function InventoryView() {
       </div>
 
       {list.isPending ? (
-        <p className="text-sm text-sand-ink">Loading…</p>
+        <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
       ) : list.data.variants.length === 0 ? (
@@ -58,7 +58,7 @@ export default function InventoryView() {
         <>
           <div className={tableBox}>
             <table className={table}>
-              <thead className="border-b border-line">
+              <thead className="border-b border-border">
                 <tr>
                   {["Product", "Variant", "Stock"].map((h) => (
                     <th key={h} scope="col" className={th}>
@@ -95,10 +95,10 @@ function StockLine({ v }: { v: StockRow }) {
   });
 
   return (
-    <tr className="border-b border-line last:border-0">
-      <td className={`${td} font-normal`}>
+    <tr className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
+      <td className={`${td} font-medium`}>
         {v.title}
-        {!v.active && <span className={`${badge} ml-2 bg-sand text-sand-ink`}>Draft</span>}
+        {!v.active && <span className={`${badge} ml-2 bg-muted text-muted-foreground`}>Draft</span>}
       </td>
       <td data-label="Variant" className={td}>{variant || "One size"}</td>
       <td data-label="Stock" className={td}>
@@ -121,18 +121,18 @@ function StockLine({ v }: { v: StockRow }) {
             defaultValue={v.stock}
             aria-label={`Stock of ${name}`}
             onChange={() => setSaved(false)}
-            className={`${input} h-9 max-w-24 ${v.stock === 0 ? "text-danger!" : ""}`}
+            className={`${input} h-9 max-w-24 ${v.stock === 0 ? "text-red-600!" : ""}`}
           />
           <button type="submit" disabled={save.isPending} className={smallButton}>
             Save<span className="sr-only"> stock of {name}</span>
           </button>
           {saved && (
-            <span role="status" className="text-xs text-sand-ink">
+            <span role="status" className="text-xs text-muted-foreground">
               Saved
             </span>
           )}
           {save.error && (
-            <span role="alert" className="text-xs text-danger">
+            <span role="alert" className="text-xs text-red-600">
               {save.error instanceof ApiError ? save.error.message : "Can't reach the server."}
             </span>
           )}

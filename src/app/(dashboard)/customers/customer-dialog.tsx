@@ -27,17 +27,17 @@ export default function CustomerDialog({ id, onClose }: { id: string; onClose: (
               {res.data.orders.length === 0 ? (
                 <p className="mt-3 text-sm">No orders.</p>
               ) : (
-                <ul className="mt-3 divide-y divide-line border-y border-line text-sm">
+                <ul className="mt-3 divide-y divide-border border-y border-border text-sm">
                   {res.data.orders.map((o) => (
                     <li key={o.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
                       {me?.sections.includes("orders") ? (
-                        <Link href={`/orders?id=${o.id}`} className="font-normal underline underline-offset-4">
+                        <Link href={`/orders?id=${o.id}`} className="font-medium underline underline-offset-4">
                           #{o.number}
                         </Link>
                       ) : (
-                        <span className="font-normal">#{o.number}</span>
+                        <span className="font-medium">#{o.number}</span>
                       )}
-                      <span className="text-sand-ink">{dateTime(o.created_at)}</span>
+                      <span className="text-muted-foreground">{dateTime(o.created_at)}</span>
                       <span className={statusBadge[o.status]}>{o.status}</span>
                       <span className="ml-auto whitespace-nowrap">{taka(o.total)}</span>
                     </li>
@@ -52,9 +52,9 @@ export default function CustomerDialog({ id, onClose }: { id: string; onClose: (
         ) : res.isError ? (
           <LoadError error={res.error} retry={res.refetch} />
         ) : (
-          <p className="text-sm text-sand-ink">Loading…</p>
+          <p className="text-sm text-muted-foreground">Loading…</p>
         )}
-        <form method="dialog" className="border-t border-line pt-6">
+        <form method="dialog" className="border-t border-border pt-6">
           <button className={secondaryButton}>Close</button>
         </form>
       </div>
@@ -89,7 +89,7 @@ function CustomerForm({ c }: { c: Customer }) {
       }}
       className="flex flex-col gap-5"
     >
-      <h2 className="font-dosis text-2xl font-light tracking-wide">{c.name}</h2>
+      <h2 className="text-lg leading-none font-semibold">{c.name}</h2>
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="flex flex-col gap-2">
           <span className={fieldLabel}>Name</span>
@@ -113,7 +113,7 @@ function CustomerForm({ c }: { c: Customer }) {
         <button type="submit" disabled={save.isPending} className={primaryButton}>
           {save.isPending ? "Saving…" : "Save"}
         </button>
-        {saved && <p role="status" className="text-sm text-sand-ink">Saved.</p>}
+        {saved && <p role="status" className="text-sm text-muted-foreground">Saved.</p>}
       </div>
     </form>
   );

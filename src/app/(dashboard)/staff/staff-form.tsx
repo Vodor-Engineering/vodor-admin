@@ -61,7 +61,7 @@ export default function StaffForm({ member, me, allSections, onDone }: Props) {
     <dialog
       ref={dialog}
       onClose={onDone}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto bg-bg text-ink shadow-[0_12px_40px_rgba(10,23,36,.25)] backdrop:bg-navy/50"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-lg border bg-background text-foreground shadow-lg backdrop:bg-black/50"
     >
       <form
         aria-label={title}
@@ -71,7 +71,7 @@ export default function StaffForm({ member, me, allSections, onDone }: Props) {
         }}
         className="flex flex-col gap-6 p-6 md:p-8"
       >
-        <h2 className="font-dosis text-2xl font-light tracking-wide">{title}</h2>
+        <h2 className="text-lg leading-none font-semibold">{title}</h2>
 
         <div className="grid gap-5 sm:grid-cols-2">
           <label className="flex flex-col gap-2">
@@ -122,7 +122,7 @@ export default function StaffForm({ member, me, allSections, onDone }: Props) {
             </div>
           </fieldset>
         ) : (
-          <p className="bg-sand/60 px-4 py-3 text-sm text-sand-ink">
+          <p className="bg-muted/60 px-4 py-3 text-sm text-muted-foreground">
             Owners can use every section and manage staff.
           </p>
         )}
@@ -141,10 +141,10 @@ export default function StaffForm({ member, me, allSections, onDone }: Props) {
                 placeholder={member ? "Leave blank to keep the current one" : "10 to 72 characters"}
                 className={input}
               />
-              {member && <span className="text-xs text-sand-ink">Setting one signs them out on every device.</span>}
+              {member && <span className="text-xs text-muted-foreground">Setting one signs them out on every device.</span>}
             </label>
             <label className="flex items-center gap-3 text-sm">
-              <input type="checkbox" name="active" defaultChecked={member?.active ?? true} className="size-4 accent-navy" />
+              <input type="checkbox" name="active" defaultChecked={member?.active ?? true} className="size-4 accent-primary" />
               Active (can log in)
             </label>
           </>
@@ -156,7 +156,7 @@ export default function StaffForm({ member, me, allSections, onDone }: Props) {
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
+        <div className="flex flex-wrap items-center gap-3 border-t border-border pt-6">
           <button type="submit" disabled={save.isPending} className={primaryButton}>
             {save.isPending ? "Saving…" : "Save"}
           </button>
@@ -170,7 +170,7 @@ export default function StaffForm({ member, me, allSections, onDone }: Props) {
               onClick={() => {
                 if (confirm(`Delete ${member.name}? They are signed out at once.`)) remove.mutate(member.id);
               }}
-              className="ml-auto cursor-pointer text-sm text-danger underline-offset-4 hover:underline disabled:opacity-50"
+              className="ml-auto cursor-pointer text-sm text-red-600 underline-offset-4 hover:underline disabled:opacity-50"
             >
               Delete
             </button>

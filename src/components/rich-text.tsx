@@ -55,8 +55,8 @@ export default function RichText({
   });
 
   return (
-    <div className="border border-ink/30 bg-white/70 transition-colors focus-within:border-navy focus-within:bg-white hover:border-ink/50">
-      <div role="toolbar" aria-label={`${label} formatting`} className="flex gap-1 border-b border-line px-2 py-1.5">
+    <div className="rounded-md border border-input bg-background shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+      <div role="toolbar" aria-label={`${label} formatting`} className="flex gap-1 border-b border-border px-2 py-1.5">
         {tools.map((t) => (
           <button
             key={t.mark}
@@ -64,7 +64,7 @@ export default function RichText({
             aria-pressed={active?.[t.mark] ?? false}
             disabled={!editor}
             onClick={() => editor?.chain().focus()[t.run]().run()}
-            className="cursor-pointer rounded-full px-3 py-1 text-xs tracking-[0.06em] uppercase transition-colors hover:bg-ink/5 aria-pressed:bg-navy aria-pressed:text-light disabled:opacity-50"
+            className="cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground disabled:opacity-50"
           >
             {t.label}
           </button>

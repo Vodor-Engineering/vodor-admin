@@ -30,7 +30,7 @@ export default function ProductDialog({ id, onClose }: { id: string; onClose: ()
         <ProductForm product={res.data ?? null} title={title} onDone={onClose} />
       ) : (
         <div className="p-6 md:p-8">
-          {res.isError ? <LoadError error={res.error} retry={res.refetch} /> : <p className="text-sm text-sand-ink">Loading…</p>}
+          {res.isError ? <LoadError error={res.error} retry={res.refetch} /> : <p className="text-sm text-muted-foreground">Loading…</p>}
         </div>
       )}
     </Modal>
@@ -110,7 +110,7 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
       }}
       className="flex flex-col gap-6 p-6 md:p-8"
     >
-      <h2 className="font-dosis text-2xl font-light tracking-wide">{title}</h2>
+      <h2 className="text-lg leading-none font-semibold">{title}</h2>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="flex flex-col gap-2">
@@ -165,25 +165,25 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
 
       <fieldset className="flex flex-col gap-3">
         <legend className={`${fieldLabel} mb-2`}>Photos</legend>
-        <p className="text-xs text-sand-ink">The first is the cover. Any photo format works: each is saved as a WebP.</p>
+        <p className="text-xs text-muted-foreground">The first is the cover. Any photo format works: each is saved as a WebP.</p>
         <ImagePicker label="Photo" folder="products" max={20} value={images} onChange={setImages} onBusy={setUploading} />
       </fieldset>
 
       <div className="flex flex-col gap-2 text-sm">
         <label className="flex items-center gap-3">
           {/* new products start as drafts, so they can be finished before buyers see them */}
-          <input type="checkbox" name="active" defaultChecked={p?.active ?? false} className="size-4 accent-navy" />
+          <input type="checkbox" name="active" defaultChecked={p?.active ?? false} className="size-4 accent-primary" />
           On the shop (buyers can see and order it)
         </label>
         <label className="flex items-center gap-3">
-          <input type="checkbox" name="featured" defaultChecked={p?.featured} className="size-4 accent-navy" />
+          <input type="checkbox" name="featured" defaultChecked={p?.featured} className="size-4 accent-primary" />
           Featured on the home page
         </label>
       </div>
 
       <fieldset className="flex flex-col gap-4">
         <legend className={`${fieldLabel} mb-2`}>Options</legend>
-        <p className="text-xs text-sand-ink">Choices the buyer makes, like Size or Color. Up to 3.</p>
+        <p className="text-xs text-muted-foreground">Choices the buyer makes, like Size or Color. Up to 3.</p>
         {options.map((o, i) => (
           <div key={i} className="grid items-end gap-3 sm:grid-cols-[10rem_1fr_auto]">
             <label className="flex flex-col gap-2">
@@ -201,7 +201,7 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
             <button
               type="button"
               onClick={() => setOptions(options.filter((_, j) => j !== i))}
-              className="h-11 cursor-pointer text-sm text-danger underline-offset-4 hover:underline"
+              className="h-9 cursor-pointer text-sm text-red-600 underline-offset-4 hover:underline"
             >
               Remove<span className="sr-only"> option {i + 1}</span>
             </button>
@@ -216,10 +216,10 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
 
       <div className="flex flex-col gap-3">
         <h3 className={fieldLabel}>Stock</h3>
-        <p className="-mt-1 text-xs text-sand-ink">
+        <p className="-mt-1 text-xs text-muted-foreground">
           New variants start at 0. Renaming an option or a value makes new variants, so recount those.
         </p>
-        <ul className="divide-y divide-line border-y border-line">
+        <ul className="divide-y divide-border border-y border-border">
           {variants.map((attrs) => {
             const k = attrsKey(attrs);
             const label = attrsLabel(attrs) || "One size";
@@ -227,7 +227,7 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
               <li key={k} className="flex items-center justify-between gap-4 py-2 text-sm">
                 <span>
                   {label}
-                  {p && !saved.has(k) && <span className="ml-2 text-xs text-sand-ink">new</span>}
+                  {p && !saved.has(k) && <span className="ml-2 text-xs text-muted-foreground">new</span>}
                 </span>
                 <input
                   type="number"
@@ -250,7 +250,7 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
           {error instanceof ApiError ? error.message : "Can't reach the server. Try again."}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
+      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-6">
         <button type="submit" disabled={save.isPending || uploading} className={primaryButton}>
           {save.isPending ? "Saving…" : "Save"}
         </button>
@@ -264,7 +264,7 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
             onClick={() => {
               if (confirm(`Delete ${p.title}? It leaves the shop; past orders keep their copy.`)) remove.mutate(p.id);
             }}
-            className="ml-auto cursor-pointer text-sm text-danger underline-offset-4 hover:underline disabled:opacity-50"
+            className="ml-auto cursor-pointer text-sm text-red-600 underline-offset-4 hover:underline disabled:opacity-50"
           >
             Delete
           </button>

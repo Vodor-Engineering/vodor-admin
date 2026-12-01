@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiError, login, meQuery } from "@/lib/api";
@@ -21,7 +22,7 @@ export default function LoginForm() {
 
   return (
     <form
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         setShown(false); // a password field again, so the browser can offer to save it
@@ -44,21 +45,21 @@ export default function LoginForm() {
             type={shown ? "text" : "password"}
             autoComplete="current-password"
             required
-            className={`${input} pr-12`}
+            className={`${input} pr-10`}
           />
           <button
             type="button"
             aria-label="Show password"
             aria-pressed={shown}
             onClick={() => setShown(!shown)}
-            className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center text-sand-ink transition-colors hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-navy"
+            className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
           >
-            <EyeIcon off={shown} />
+            {shown ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>
         </div>
       </div>
       <label className="flex items-center gap-3 text-sm">
-        <input type="checkbox" name="remember" className="size-4 accent-navy" />
+        <input type="checkbox" name="remember" className="size-4 accent-primary" />
         Remember me on this device for 30 days
       </label>
       {mutation.error && (
@@ -66,30 +67,9 @@ export default function LoginForm() {
           {mutation.error instanceof ApiError ? mutation.error.message : "Can't reach the server. Try again."}
         </p>
       )}
-      <button type="submit" disabled={mutation.isPending} className={`${primaryButton} mt-3 w-full`}>
+      <button type="submit" disabled={mutation.isPending} className={`${primaryButton} mt-2 w-full`}>
         {mutation.isPending ? "Logging in…" : "Log in"}
       </button>
     </form>
-  );
-}
-
-// Lucide's eye / eye-off icons (ISC licence).
-function EyeIcon({ off }: { off: boolean }) {
-  return (
-    <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      {off ? (
-        <>
-          <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
-          <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
-          <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
-          <path d="m2 2 20 20" />
-        </>
-      ) : (
-        <>
-          <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
-          <circle cx="12" cy="12" r="3" />
-        </>
-      )}
-    </svg>
   );
 }
