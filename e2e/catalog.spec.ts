@@ -124,6 +124,31 @@ test("staff add a category and a product with options and stock", async ({ page 
   expect((await stored.body()).subarray(8, 12).toString()).toBe("WEBP");
   const { categories } = await data(await api.get("/v1/categories"));
   expect(categories.find((c: { slug: string }) => c.slug === "e2e-tees").image).toMatch(mediaURL("categories"));
+
+  // Duplicate: a draft with the same details and photos, but no stock.
+  await page.goto("/products?q=E2E Catalog");
+  await row.getByRole("button", { name: "Edit E2E Catalog Tee" }).click();
+  await page.getByRole("dialog", { name: "Edit E2E Catalog Tee" }).getByRole("button", { name: "Duplicate" }).click();
+  const copy = page.getByRole("dialog", { name: "Add product" });
+  await expect(copy.getByLabel("Title")).toHaveValue("E2E Catalog Tee (copy)");
+  await expect(copy.getByLabel("Slug")).toHaveValue("e2e-catalog-tee-copy");
+  await expect(copy.getByLabel("Category")).toHaveValue(/^[0-9a-f-]{36}$/);
+  await expect(copy.getByLabel("Price (taka)")).toHaveValue("1200");
+  await expect(copy.getByLabel("Stock of Size: S", { exact: true })).toHaveValue("0");
+  await expect(copy.getByLabel("On the shop")).not.toBeChecked();
+  await copy.getByLabel("Title").fill("E2E Copy Navy"); // not "E2E Catalog", which later tests look up
+  await expect(copy.getByLabel("Slug")).toHaveValue("e2e-copy-navy");
+  // A second photo, moved in front, becomes the cover.
+  await copy.getByLabel("Add photos").setInputFiles("e2e/fixtures/square.png");
+  const second = await copy.getByRole("img", { name: "Photo 2" }).getAttribute("src");
+  await copy.getByRole("button", { name: "Move photo 2 left" }).click();
+  await expect(copy.getByRole("img", { name: "Photo 1" })).toHaveAttribute("src", second!);
+  await expect(copy.getByRole("button", { name: "Move photo 1 left" })).toHaveCount(0);
+  await copy.getByRole("button", { name: "Save" }).click();
+  await expect(copy).toBeHidden();
+  const [made] = (await data(await api.get("/v1/admin/products?q=E2E Copy"))).products;
+  expect([made.images, made.active, made.variants.map((v: Variant) => v.stock)]).toEqual([[second, photoURL], false, [0, 0]]);
+  expect((await api.delete(`/v1/admin/products/${made.id}`)).ok()).toBe(true);
 });
 
 test("inventory lists what's out of stock and saves a new count", async ({ page }) => {

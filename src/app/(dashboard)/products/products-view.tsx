@@ -17,7 +17,7 @@ const statuses = [
 ] as const;
 
 // ?q, ?category, ?status, ?stock and ?page filter the list; ?id=new adds a
-// product, ?id=<id> edits one.
+// product (?copy=<id> starting from that one), ?id=<id> edits one.
 export default function ProductsView() {
   const { params, page, set } = useUrlState();
   const q = params.get("q") ?? "";
@@ -146,7 +146,15 @@ export default function ProductsView() {
         </>
       )}
 
-      {id && <ProductDialog key={id} id={id} onClose={() => set({ id: null })} />}
+      {id && (
+        <ProductDialog
+          key={`${id}${params.get("copy")}`}
+          id={id}
+          copyOf={params.get("copy")}
+          onClose={() => set({ id: null, copy: null })}
+          onDuplicate={(from) => set({ id: "new", copy: from })}
+        />
+      )}
     </section>
   );
 }
