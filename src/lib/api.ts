@@ -114,6 +114,7 @@ export type OrderItem = {
   id: string;
   title: string;
   attrs: Record<string, string>;
+  image: string; // the product's cover when ordered; "" if it had none
   price: number;
   quantity: number;
 };

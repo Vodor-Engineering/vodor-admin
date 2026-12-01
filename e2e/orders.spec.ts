@@ -34,6 +34,7 @@ test.beforeAll(async ({ playwright }) => {
         slug: "e2e-linen-shirt",
         price: 1500,
         active: true,
+        images: ["http://127.0.0.1:8091/storage/v1/object/public/media/products/e2e-linen.webp"],
         options: [{ name: "Size", values: ["M", "L"] }],
         variants: [
           { attrs: { Size: "M" }, stock: 5 },
@@ -103,6 +104,7 @@ test("staff work an order from the dashboard to cancelled", async ({ page }) => 
   const order = page.getByRole("dialog", { name: /Order #\d+/ });
   await expect(order).toContainText("E2E Linen Shirt");
   await expect(order).toContainText("Size: M");
+  await expect(order.locator("li img")).toHaveAttribute("src", /e2e-linen\.webp$/); // the product photo
   await expect(order).toContainText("2 × ৳1,500 = ৳3,000");
   await expect(order).toContainText("৳3,060");
 

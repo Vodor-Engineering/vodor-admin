@@ -97,8 +97,14 @@ function OrderDetails({ o }: { o: Order }) {
         <h3 className={sectionTitle}>Items</h3>
         <ul className="mt-3 divide-y divide-border border-y border-border text-sm">
           {o.items?.map((it) => (
-            <li key={it.id} className="flex items-baseline justify-between gap-4 py-3">
-              <span>
+            <li key={it.id} className="flex items-center gap-3 py-3">
+              {it.image ? (
+                // eslint-disable-next-line @next/next/no-img-element -- already a small WebP, nothing to optimise
+                <img src={it.image} alt="" className="size-14 shrink-0 rounded-md border border-border object-cover" />
+              ) : (
+                <span className="size-14 shrink-0 rounded-md border border-border bg-muted" />
+              )}
+              <span className="mr-auto">
                 <span className="font-medium">{it.title}</span>
                 {Object.keys(it.attrs).length > 0 && (
                   <span className="block text-xs text-muted-foreground">{attrsLabel(it.attrs)}</span>
