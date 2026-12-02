@@ -1,17 +1,19 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { ChoiceFilter, DateFilter, NoMatch, TextFilter, Th } from "@/components/column-filter";
 import LoadError from "@/components/load-error";
 import Pager from "@/components/pager";
-import SearchBox from "@/components/search-box";
-import DateRange from "@/components/date-range";
 import { orderStatuses, ordersQuery, siteQuery } from "@/lib/api";
 import { dateTime, taka } from "@/lib/format";
-import { eyebrow, filterPill, input, pageTitle, smallButton, statusBadge, table, tableBox, td, th } from "@/lib/styles";
+import { eyebrow, pageTitle, smallButton, statusBadge, table, tableBox, td, th } from "@/lib/styles";
 import { useUrlState } from "@/lib/use-url-state";
 import OrderDialog from "./order-dialog";
 
-// ?status, ?zone, ?q, ?from, ?to and ?page filter the list; ?id opens that order.
+const statusOptions = [["All", ""], ...orderStatuses.map((s) => [s[0].toUpperCase() + s.slice(1), s] as const)] as const;
+
+// ?status, ?zone, ?q, ?from, ?to and ?page filter the list, from the column headers; ?id opens
+// that order. ?q is the API's one search: "#12" finds an order number, anything else a name or phone.
 export default function OrdersView() {
   const { params, page, set } = useUrlState();
   const status = params.get("status") ?? "";
@@ -23,6 +25,9 @@ export default function OrdersView() {
   const list = useQuery(ordersQuery({ status, zone, q, from, to, page }));
   const zones = useQuery(siteQuery).data?.shipping_zones;
   const counts = list.data?.counts;
+  const number = q.startsWith("#") ? q.slice(1) : "";
+  const who = q.startsWith("#") ? "" : q;
+  const filtered = !!(status || zone || q || from || to);
 
   return (
     <section className="flex flex-col gap-8">
@@ -32,72 +37,71 @@ export default function OrdersView() {
         <p className="mt-2 text-sm">Cash on delivery orders from the shop, newest first.</p>
       </header>
 
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Status" className="flex flex-wrap gap-2">
-            {["", ...orderStatuses].map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={status === s}
-                onClick={() => set({ status: s, page: null })}
-                className={filterPill}
-              >
-                {s || "All"}{" "}
-                {counts && (
-                  <span className="tabular-nums opacity-70">
-                    {s ? (counts[s] ?? 0) : Object.values(counts).reduce((a, b) => a + b, 0)}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-          <select
-            aria-label="Delivery area"
-            value={zone}
-            onChange={(e) => set({ zone: e.target.value, page: null })}
-            className={`${input} h-8 w-auto!`} // input is w-full
-          >
-            <option value="">All areas</option>
-            {zones?.map((z) => (
-              <option key={z.name} value={z.name}>
-                {z.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <SearchBox
-          value={q}
-          label="Search orders"
-          placeholder="#order number, phone or name"
-          onSearch={(v) => set({ q: v, page: null })}
-        />
-        <DateRange from={from} to={to} fromLabel="Placed from" onChange={(from, to) => set({ from, to, page: null })} />
-      </div>
-
       {list.isPending ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
-      ) : list.data.orders.length === 0 ? (
-        <p className="text-sm">No orders{status || zone || q || from || to ? " match" : " yet"}.</p>
+      ) : !filtered && list.data.orders.length === 0 ? (
+        <p className="text-sm">No orders yet.</p>
       ) : (
         <>
           <div className={tableBox}>
             <table className={table}>
               <thead className="border-b border-border">
                 <tr>
-                  {["Order", "Placed", "Customer", "Zone", "Total", "Status"].map((h) => (
-                    <th key={h} scope="col" className={th}>
-                      {h}
-                    </th>
-                  ))}
+                  <Th
+                    filter={
+                      <TextFilter
+                        column="Order"
+                        label="Order number"
+                        value={number}
+                        onChange={(v) => set({ q: v && `#${v.replace(/^#/, "")}`, page: null })}
+                      />
+                    }
+                  >
+                    Order
+                  </Th>
+                  <Th filter={<DateFilter column="Placed" from={from} to={to} onChange={(from, to) => set({ from, to, page: null })} />}>
+                    Placed
+                  </Th>
+                  <Th filter={<TextFilter column="Customer" label="Name or phone" value={who} onChange={(v) => set({ q: v, page: null })} />}>
+                    Customer
+                  </Th>
+                  <Th
+                    filter={
+                      <ChoiceFilter
+                        column="Zone"
+                        options={[["All areas", ""], ...(zones ?? []).map((z) => [z.name, z.name] as const)]}
+                        value={zone}
+                        onChange={(v) => set({ zone: v, page: null })}
+                      />
+                    }
+                  >
+                    Zone
+                  </Th>
+                  <Th>Total</Th>
+                  <Th
+                    filter={
+                      <ChoiceFilter
+                        column="Status"
+                        options={statusOptions}
+                        value={status}
+                        counts={counts && { ...counts, "": Object.values(counts).reduce((a, b) => a + b, 0) }}
+                        onChange={(v) => set({ status: v, page: null })}
+                      />
+                    }
+                  >
+                    Status
+                  </Th>
                   <th scope="col" className={th}>
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
+                {list.data.orders.length === 0 && (
+                  <NoMatch span={7} what="orders" onClear={() => set({ status: null, zone: null, q: null, from: null, to: null, page: null })} />
+                )}
                 {list.data.orders.map((o) => (
                   <tr key={o.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
                     <td className={`${td} font-medium`}>#{o.number}</td>

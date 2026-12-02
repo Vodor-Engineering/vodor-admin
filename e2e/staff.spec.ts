@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pick, search } from "./filters";
 
 // Seeded by e2e/start-api.sh. Not auth.spec's owner: its logout would sign this file out.
 const owner = { email: "staff-owner@e2e.test", password: "e2e-password-123" };
@@ -51,18 +52,16 @@ test("the owner adds, disables and deletes a staff member", async ({ page, brows
   await expect(row).toContainText("Disabled");
   // Filtered here, from the whole list.
   const ownerRow = page.getByRole("row", { name: new RegExp(owner.email) });
-  await page.getByRole("button", { name: "Disabled" }).click();
+  await pick(page, "Status", "Disabled");
   await expect(row).toBeVisible();
   await expect(ownerRow).toHaveCount(0);
-  await page.getByRole("button", { name: "Owners" }).click();
+  await pick(page, "Role", "Owners");
   await expect(page.getByText("No staff match.")).toBeVisible();
-  await page.getByRole("button", { name: "Any role" }).click();
-  await page.getByRole("button", { name: "Any status" }).click();
-  await page.getByLabel("Search staff").fill(owner.email.toUpperCase());
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await search(page, "Name", owner.email.toUpperCase()); // name or email, any case
   await expect(ownerRow).toBeVisible();
   await expect(row).toHaveCount(0);
-  await page.getByRole("button", { name: "Clear" }).click();
+  await search(page, "Name", "");
   await cp.reload();
   await expect(cp).toHaveURL(/\/login$/);
   await clerkContext.close();

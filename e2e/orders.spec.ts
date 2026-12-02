@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type APIResponse } from "@playwright/test";
+import { days, pick, search } from "./filters";
 
 // Seeds a product, two shop orders and a contact message through the API, then
 // works them in the admin. The only spec that places orders, so counts are exact.
@@ -97,34 +98,48 @@ test("staff work an order from the dashboard to cancelled", async ({ page }) => 
 
   const rows = page.getByRole("main").getByRole("row"); // the header row too
   await expect(rows).toHaveCount(3);
-  await page.getByLabel("Search orders").fill("Rahim");
-  await page.getByRole("button", { name: "Search" }).click();
+  // Each column filters from its header; the funnel shows which are on.
+  await expect(page.getByRole("button", { name: "Filter Status (on)" })).toBeVisible();
+  await search(page, "Customer", "Rahim");
+  await expect(page).toHaveURL(/q=Rahim/);
   await expect(rows).toHaveCount(2);
 
   // Filters live in the URL, so they survive a reload.
   await page.reload();
-  await expect(page.getByLabel("Search orders")).toHaveValue("Rahim");
-  await expect(page.getByRole("button", { name: "pending" })).toHaveAttribute("aria-pressed", "true");
   await expect(rows).toHaveCount(2);
+  await page.getByRole("button", { name: "Filter Customer (on)" }).click();
+  await expect(page.getByRole("dialog", { name: "Filter Customer" }).getByRole("searchbox")).toHaveValue("Rahim");
+  await page.keyboard.press("Escape");
   // Counts follow the search, whatever the status filter.
-  await expect(page.getByRole("button", { name: "pending" })).toHaveText("pending 1");
-  await expect(page.getByRole("button", { name: /^All/ })).toHaveText("All 1");
+  await page.getByRole("button", { name: "Filter Status (on)" }).click();
+  const statuses = page.getByRole("dialog", { name: "Filter Status" });
+  await expect(statuses.getByRole("button", { name: /^Pending/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(statuses.getByRole("button", { name: /^Pending/ })).toContainText("1");
+  await expect(statuses.getByRole("button", { name: /^All/ })).toContainText("1");
+  await page.keyboard.press("Escape");
+  await expect(statuses).toBeHidden();
 
   const tomorrow = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(Date.now() + 86_400_000);
-  await page.getByLabel("Placed from").fill(tomorrow);
-  await page.getByRole("button", { name: "Show" }).click();
+  await days(page, "Placed", tomorrow);
   await expect(page).toHaveURL(new RegExp(`from=${tomorrow}`));
   await expect(page.getByText("No orders match.")).toBeVisible();
-  await page.getByRole("button", { name: "Any day" }).click();
+  await days(page, "Placed", "");
   await expect(rows).toHaveCount(2);
 
-  // By delivery area. Through the URL: store.spec edits the areas the dropdown lists, in parallel.
+  // By delivery area. Through the URL: store.spec edits the areas the filter lists, in parallel.
   await page.goto("/orders?status=pending&q=Rahim&zone=Outside+Dhaka");
   await expect(page.getByText("No orders match.")).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page).toHaveURL(/\/orders$/);
   await page.goto("/orders?status=pending&q=Rahim&zone=Inside+Dhaka");
   await expect(rows).toHaveCount(2);
-  await page.getByLabel("Delivery area").selectOption({ label: "All areas" });
+  await pick(page, "Zone", "All areas");
   await expect(page).not.toHaveURL(/zone=/);
+  await expect(rows).toHaveCount(2);
+  // An order number, from the Order column.
+  const number = (await rows.nth(1).getByRole("cell").first().textContent())!.slice(1);
+  await search(page, "Order", number);
+  await expect(page).toHaveURL(new RegExp(`q=%23${number}`));
   await expect(rows).toHaveCount(2);
 
   await rows.getByRole("button", { name: /View order/ }).click();
@@ -168,25 +183,22 @@ test("staff work an order from the dashboard to cancelled", async ({ page }) => 
 
 test("staff edit a customer and open their order", async ({ page }) => {
   await page.goto("/customers");
-  await page.getByLabel("Search customers").fill("01812");
-  await page.getByRole("button", { name: "Search" }).click();
+  await search(page, "Name", "01812"); // name or phone
   const row = page.getByRole("row", { name: /01812345678/ });
   await expect(row).toContainText("৳1,560");
   await expect(page.getByRole("main").getByRole("row")).toHaveCount(2);
 
   // Each customer here has ordered once, and both first ordered today.
-  const repeat = page.getByRole("button", { name: "Repeat buyers" });
-  await repeat.click();
-  await expect(repeat).toHaveAttribute("aria-pressed", "true");
+  await pick(page, "Orders", "2 or more");
+  await expect(page).toHaveURL(/repeat=true/);
   await expect(page.getByText("No customers match.")).toBeVisible();
-  await repeat.click();
+  await pick(page, "Orders", "Any");
   await expect(row).toBeVisible();
   const tomorrow = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(Date.now() + 86_400_000);
-  await page.getByLabel("First order from").fill(tomorrow);
-  await page.getByRole("button", { name: "Show" }).click();
+  await days(page, "Since", tomorrow);
   await expect(page).toHaveURL(new RegExp(`from=${tomorrow}`));
   await expect(page.getByText("No customers match.")).toBeVisible();
-  await page.getByRole("button", { name: "Any day" }).click();
+  await days(page, "Since", "");
   await expect(row).toBeVisible();
 
   await row.getByRole("button", { name: "View Karim" }).click();
@@ -275,4 +287,9 @@ test("on a phone, each order is a card with labelled fields", async ({ page }) =
   await expect(zone).toHaveText(/Dhaka/);
   expect(await zone.evaluate((td) => getComputedStyle(td, "::before").content)).toBe('"Zone"');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  // The header shows as a row of the filterable columns, so their filters work here too.
+  await expect(page.getByRole("main").getByRole("columnheader", { name: /Total/ })).toBeHidden();
+  await pick(page, "Status", "Cancelled");
+  await expect(page).toHaveURL(/status=cancelled/);
+  await expect(page.getByRole("main").locator('td[data-label="Status"]').first()).toHaveText("cancelled");
 });

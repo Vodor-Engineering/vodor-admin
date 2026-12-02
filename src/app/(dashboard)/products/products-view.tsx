@@ -1,12 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { ChoiceFilter, NoMatch, TextFilter, Th } from "@/components/column-filter";
 import LoadError from "@/components/load-error";
 import Pager from "@/components/pager";
-import SearchBox from "@/components/search-box";
 import { categoriesQuery, productsQuery } from "@/lib/api";
 import { taka } from "@/lib/format";
-import { badge, eyebrow, filterPill, input, pageTitle, primaryButton, smallButton, table, tableBox, td, th } from "@/lib/styles";
+import { badge, eyebrow, pageTitle, primaryButton, smallButton, table, tableBox, td, th } from "@/lib/styles";
 import { useUrlState } from "@/lib/use-url-state";
 import ProductDialog from "./product-dialog";
 
@@ -15,8 +15,12 @@ const statuses = [
   ["On shop", "active"],
   ["Draft", "hidden"],
 ] as const;
+const stocks = [
+  ["Any", ""],
+  ["Out of stock", "out"],
+] as const;
 
-// ?q, ?category, ?status, ?stock and ?page filter the list; ?id=new adds a
+// ?q, ?category, ?status, ?stock and ?page filter the list, from the column headers; ?id=new adds a
 // product (?copy=<id> starting from that one), ?id=<id> edits one.
 export default function ProductsView() {
   const { params, page, set } = useUrlState();
@@ -27,6 +31,7 @@ export default function ProductsView() {
   const id = params.get("id");
   const list = useQuery(productsQuery({ q, category, status, stock, page }));
   const categories = useQuery(categoriesQuery);
+  const filtered = !!(q || category || status || stock);
 
   return (
     <section className="flex flex-col gap-8">
@@ -41,70 +46,49 @@ export default function ProductsView() {
         </button>
       </header>
 
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Status" className="flex flex-wrap gap-2">
-            {statuses.map(([label, s]) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={status === s}
-                onClick={() => set({ status: s, page: null })}
-                className={`${filterPill} normal-case!`} // the labels are already cased
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            aria-pressed={stock === "out"}
-            onClick={() => set({ stock: stock ? null : "out", page: null })}
-            className={`${filterPill} normal-case!`}
-          >
-            Out of stock
-          </button>
-          <select
-            aria-label="Category"
-            value={category}
-            onChange={(e) => set({ category: e.target.value, page: null })}
-            className={`${input} h-8 w-auto!`} // input is w-full
-          >
-            <option value="">All categories</option>
-            {categories.data?.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-            <option value="none">No category</option>
-          </select>
-        </div>
-        <SearchBox value={q} label="Search products" placeholder="Product name" onSearch={(v) => set({ q: v, page: null })} />
-      </div>
-
       {list.isPending ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
-      ) : list.data.products.length === 0 ? (
-        <p className="text-sm">No products{q || category || status || stock ? " match" : " yet"}.</p>
+      ) : !filtered && list.data.products.length === 0 ? (
+        <p className="text-sm">No products yet.</p>
       ) : (
         <>
           <div className={tableBox}>
             <table className={table}>
               <thead className="border-b border-border">
                 <tr>
-                  {["Product", "Category", "Price", "Stock", "Status"].map((h) => (
-                    <th key={h} scope="col" className={th}>
-                      {h}
-                    </th>
-                  ))}
+                  <Th filter={<TextFilter column="Product" label="Product name" value={q} onChange={(v) => set({ q: v, page: null })} />}>
+                    Product
+                  </Th>
+                  <Th
+                    filter={
+                      <ChoiceFilter
+                        column="Category"
+                        options={[["All categories", ""], ...(categories.data ?? []).map((c) => [c.name, c.id] as const), ["No category", "none"]]}
+                        value={category}
+                        onChange={(v) => set({ category: v, page: null })}
+                      />
+                    }
+                  >
+                    Category
+                  </Th>
+                  <Th>Price</Th>
+                  <Th filter={<ChoiceFilter column="Stock" options={stocks} value={stock} onChange={(v) => set({ stock: v, page: null })} />}>
+                    Stock
+                  </Th>
+                  <Th filter={<ChoiceFilter column="Status" options={statuses} value={status} onChange={(v) => set({ status: v, page: null })} />}>
+                    Status
+                  </Th>
                   <th scope="col" className={th}>
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
+                {list.data.products.length === 0 && (
+                  <NoMatch span={6} what="products" onClear={() => set({ q: null, category: null, status: null, stock: null, page: null })} />
+                )}
                 {list.data.products.map((p) => {
                   const stock = (p.variants ?? []).reduce((n, v) => n + v.stock, 0);
                   return (

@@ -2,11 +2,11 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { NoMatch, TextFilter, Th } from "@/components/column-filter";
 import ConfirmDialog from "@/components/confirm-dialog";
 import LoadError from "@/components/load-error";
 import Modal from "@/components/modal";
 import RichText from "@/components/rich-text";
-import SearchBox from "@/components/search-box";
 import { ApiError, deletePage, pagesQuery, savePage, type PageSection, type SitePage } from "@/lib/api";
 import { slugify } from "@/lib/format";
 import {
@@ -25,7 +25,7 @@ import {
 } from "@/lib/styles";
 import { useUrlState } from "@/lib/use-url-state";
 
-// ?q filters the list (all of it is loaded, so here); ?id=new adds a page; ?id=<id> edits one.
+// ?q filters the list from its column header (all of it is loaded, so here); ?id=new adds a page; ?id=<id> edits one.
 export default function PagesView() {
   const { params, set } = useUrlState();
   const id = params.get("id");
@@ -47,30 +47,27 @@ export default function PagesView() {
         </button>
       </header>
 
-      <SearchBox value={q} label="Search pages" placeholder="Title or slug" onSearch={(v) => set({ q: v })} />
-
       {list.isPending ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
-      ) : shown.length === 0 ? (
-        <p className="text-sm">No pages{list.data.length ? " match" : " yet"}.</p>
+      ) : list.data.length === 0 ? (
+        <p className="text-sm">No pages yet.</p>
       ) : (
         <div className={tableBox}>
           <table className={table}>
             <thead className="border-b border-border">
               <tr>
-                {["Page", "Slug", "Sections"].map((h) => (
-                  <th key={h} scope="col" className={th}>
-                    {h}
-                  </th>
-                ))}
+                <Th filter={<TextFilter column="Page" label="Title or slug" value={q} onChange={(v) => set({ q: v })} />}>Page</Th>
+                <Th>Slug</Th>
+                <Th>Sections</Th>
                 <th scope="col" className={th}>
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
             </thead>
             <tbody>
+              {shown.length === 0 && <NoMatch span={4} what="pages" onClear={() => set({ q: null })} />}
               {shown.map((p) => (
                 <tr key={p.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
                   <td className={`${td} font-medium`}>{p.title}</td>

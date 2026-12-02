@@ -2,11 +2,10 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { ChoiceFilter, NoMatch, TextFilter, Th } from "@/components/column-filter";
 import ConfirmDialog from "@/components/confirm-dialog";
-import FilterPills from "@/components/filter-pills";
 import LoadError from "@/components/load-error";
 import Modal from "@/components/modal";
-import SearchBox from "@/components/search-box";
 import { ApiError, couponsQuery, deleteCoupon, saveCoupon, type Coupon } from "@/lib/api";
 import { date, dayOf, dayStart, taka } from "@/lib/format";
 import {
@@ -60,7 +59,7 @@ const statuses = [
   ["Off", "off"],
 ] as const;
 
-// ?status and ?q filter the list (all of it is loaded, so here, not in the API);
+// ?status and ?q filter the list from the column headers (all of it is loaded, so here, not in the API);
 // ?id=new adds a coupon; ?id=<id> edits one.
 export default function CouponsView() {
   const { params, set } = useUrlState();
@@ -89,33 +88,33 @@ export default function CouponsView() {
         </button>
       </header>
 
-      <div className="flex flex-col gap-4">
-        <FilterPills label="Status" options={statuses} value={show} counts={counts} onChange={(v) => set({ status: v })} />
-        <SearchBox value={q} label="Search coupons" placeholder="Code" onSearch={(v) => set({ q: v })} />
-      </div>
-
       {list.isPending ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
-      ) : shown.length === 0 ? (
-        <p className="text-sm">No coupons{list.data.length ? " match" : " yet"}.</p>
+      ) : list.data.length === 0 ? (
+        <p className="text-sm">No coupons yet.</p>
       ) : (
         <div className={tableBox}>
           <table className={table}>
             <thead className="border-b border-border">
               <tr>
-                {["Code", "Discount", "Runs", "Uses", "Status"].map((h) => (
-                  <th key={h} scope="col" className={th}>
-                    {h}
-                  </th>
-                ))}
+                <Th filter={<TextFilter column="Code" label="Code" value={q} onChange={(v) => set({ q: v })} />}>Code</Th>
+                <Th>Discount</Th>
+                <Th>Runs</Th>
+                <Th>Uses</Th>
+                <Th
+                  filter={<ChoiceFilter column="Status" options={statuses} value={show} counts={counts} onChange={(v) => set({ status: v })} />}
+                >
+                  Status
+                </Th>
                 <th scope="col" className={th}>
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
             </thead>
             <tbody>
+              {shown.length === 0 && <NoMatch span={6} what="coupons" onClear={() => set({ status: null, q: null })} />}
               {shown.map(({ c, s }) => {
                 return (
                   <tr key={c.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">

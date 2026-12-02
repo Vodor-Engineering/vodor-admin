@@ -348,6 +348,7 @@ export type StockRow = {
   variant_id: string;
   product_id: string;
   title: string;
+  category: string; // its name, "" for none
   attrs: Record<string, string>;
   stock: number;
   active: boolean; // the product is on the shop

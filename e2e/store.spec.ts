@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type APIResponse } from "@playwright/test";
+import { pick, search } from "./filters";
 
 // Coupons and store settings, checked against what the API saved.
 const owner = { email: "staff-owner@e2e.test", password: "e2e-password-123" };
@@ -81,17 +82,17 @@ test("staff add a dated coupon, change it, turn it off, then delete it", async (
   await expect(row).toContainText("0 of 50");
   await expect(row).toContainText("Scheduled");
   // Filtered here, from the whole list: by status, and by code in any case.
-  await page.getByRole("button", { name: /^Active \d+$/ }).click();
+  await pick(page, "Status", "Active");
   await expect(row).toHaveCount(0);
-  await page.getByRole("button", { name: /^Scheduled \d+$/ }).click();
+  await pick(page, "Status", "Scheduled");
   await expect(row).toBeVisible();
-  await page.getByLabel("Search coupons").fill("eid10");
-  await page.getByRole("button", { name: "Search" }).click();
-  await expect(page).toHaveURL(/q=eid10/); // else the next fill races the box's reset
-  await expect(page.getByRole("button", { name: /^Scheduled/ })).toHaveText("Scheduled 1");
+  await search(page, "Code", "eid10");
+  await expect(page).toHaveURL(/q=eid10/);
   await expect(row).toBeVisible();
-  await page.getByLabel("Search coupons").fill("no-such-code");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Filter Status (on)" }).click();
+  await expect(page.getByRole("dialog", { name: "Filter Status" }).getByRole("button", { name: /^Scheduled/ })).toContainText("1");
+  await page.keyboard.press("Escape");
+  await search(page, "Code", "no-such-code");
   await expect(page.getByText("No coupons match.")).toBeVisible();
   await page.goto("/coupons");
   saved = await coupon();
