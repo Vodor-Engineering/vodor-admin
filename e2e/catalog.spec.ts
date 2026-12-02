@@ -98,6 +98,20 @@ test("staff add a category and a product with options and stock", async ({ page 
   await expect(row).toContainText("৳1,200");
   await expect(row).toContainText("4 pcs");
   await expect(row).toContainText("On shop");
+  await expect(row.locator("img")).toHaveAttribute("src", photoURL!); // the cover
+
+  // Filters: other specs' products are in other categories.
+  await page.getByLabel("Category").selectOption("E2E Tees");
+  await expect(page).toHaveURL(/category=[0-9a-f-]{36}/);
+  await expect(page.getByRole("main").getByRole("row")).toHaveCount(2); // with the header
+  await page.getByRole("button", { name: "Draft" }).click();
+  await expect(page.getByText("No products match.")).toBeVisible();
+  await page.getByRole("button", { name: "On shop" }).click();
+  await expect(row).toBeVisible();
+  await page.getByRole("button", { name: "Out of stock" }).click();
+  await expect(page.getByText("No products match.")).toBeVisible(); // S has 4
+  await page.getByRole("button", { name: "Out of stock" }).click();
+  await expect(row).toBeVisible();
 
   // What the shop now serves.
   const { product } = await data(await api.get("/v1/products/e2e-catalog-tee"));
@@ -110,6 +124,31 @@ test("staff add a category and a product with options and stock", async ({ page 
   expect((await stored.body()).subarray(8, 12).toString()).toBe("WEBP");
   const { categories } = await data(await api.get("/v1/categories"));
   expect(categories.find((c: { slug: string }) => c.slug === "e2e-tees").image).toMatch(mediaURL("categories"));
+
+  // Duplicate: a draft with the same details and photos, but no stock.
+  await page.goto("/products?q=E2E Catalog");
+  await row.getByRole("button", { name: "Edit E2E Catalog Tee" }).click();
+  await page.getByRole("dialog", { name: "Edit E2E Catalog Tee" }).getByRole("button", { name: "Duplicate" }).click();
+  const copy = page.getByRole("dialog", { name: "Add product" });
+  await expect(copy.getByLabel("Title")).toHaveValue("E2E Catalog Tee (copy)");
+  await expect(copy.getByLabel("Slug")).toHaveValue("e2e-catalog-tee-copy");
+  await expect(copy.getByLabel("Category")).toHaveValue(/^[0-9a-f-]{36}$/);
+  await expect(copy.getByLabel("Price (taka)")).toHaveValue("1200");
+  await expect(copy.getByLabel("Stock of Size: S", { exact: true })).toHaveValue("0");
+  await expect(copy.getByLabel("On the shop")).not.toBeChecked();
+  await copy.getByLabel("Title").fill("E2E Copy Navy"); // not "E2E Catalog", which later tests look up
+  await expect(copy.getByLabel("Slug")).toHaveValue("e2e-copy-navy");
+  // A second photo, moved in front, becomes the cover.
+  await copy.getByLabel("Add photos").setInputFiles("e2e/fixtures/square.png");
+  const second = await copy.getByRole("img", { name: "Photo 2" }).getAttribute("src");
+  await copy.getByRole("button", { name: "Move photo 2 left" }).click();
+  await expect(copy.getByRole("img", { name: "Photo 1" })).toHaveAttribute("src", second!);
+  await expect(copy.getByRole("button", { name: "Move photo 1 left" })).toHaveCount(0);
+  await copy.getByRole("button", { name: "Save" }).click();
+  await expect(copy).toBeHidden();
+  const [made] = (await data(await api.get("/v1/admin/products?q=E2E Copy"))).products;
+  expect([made.images, made.active, made.variants.map((v: Variant) => v.stock)]).toEqual([[second, photoURL], false, [0, 0]]);
+  expect((await api.delete(`/v1/admin/products/${made.id}`)).ok()).toBe(true);
 });
 
 test("inventory lists what's out of stock and saves a new count", async ({ page }) => {
@@ -152,15 +191,15 @@ test("editing keeps counts it didn't touch, then the category and product are de
 
   await page.goto("/categories");
   await page.getByRole("button", { name: "Edit E2E Tees" }).click();
-  page.once("dialog", (d) => d.accept());
   await page.getByRole("dialog", { name: "Edit E2E Tees" }).getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog", { name: /^Delete / }).getByRole("button", { name: "Delete" }).click();
   await expect(page.getByRole("row", { name: /E2E Tees/ })).toHaveCount(0);
 
   await page.goto("/products?q=E2E Catalog");
   const row = page.getByRole("row", { name: /E2E Catalog Tee/ });
   await expect(row.getByRole("cell").nth(1)).toHaveText("None"); // uncategorised
   await row.getByRole("button", { name: "Edit E2E Catalog Tee" }).click();
-  page.once("dialog", (d) => d.accept());
   await page.getByRole("dialog", { name: "Edit E2E Catalog Tee" }).getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog", { name: /^Delete / }).getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("No products match.")).toBeVisible();
 });

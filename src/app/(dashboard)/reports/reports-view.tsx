@@ -53,7 +53,7 @@ export default function ReportsView() {
         <p className={eyebrow}>Reports</p>
         <h1 className={`${pageTitle} mt-2`}>Sales</h1>
         <p className="mt-2 text-sm">
-          Orders by the day they were placed, Dhaka time. Sales leaves out cancelled orders; revenue counts completed
+          Orders by the day they were placed, Dhaka time. Sales leaves out cancelled and returned orders; revenue counts completed
           ones only, the cash collected.
         </p>
       </header>
@@ -112,7 +112,7 @@ export default function ReportsView() {
         <div className={`flex flex-col gap-8 transition-opacity ${report.isPlaceholderData ? "opacity-60" : ""}`}>
           <ul className="grid gap-3 sm:grid-cols-3">
             {[
-              ["Orders", `${report.data.total.orders}`, "placed, cancelled ones left out"],
+              ["Orders", `${report.data.total.orders}`, "placed, cancelled and returned left out"],
               ["Sales", taka(report.data.total.sales), "the value of those orders"],
               ["Revenue", taka(report.data.total.revenue), "cash collected from completed orders"],
             ].map(([label, value, note]) => (

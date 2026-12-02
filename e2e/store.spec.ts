@@ -57,7 +57,7 @@ test("staff add a dated coupon, change it, turn it off, then delete it", async (
   await expect(form).toBeHidden();
   const row = page.getByRole("row", { name: /E2E-EID10/ });
   await expect(row).toContainText("10% off");
-  await expect(row).toContainText("No limit");
+  await expect(row).toContainText("0 (no limit)"); // uses so far
   await expect(row).toContainText("Active");
   // Runs from the start of the first day to the end of the last, Dhaka time.
   let saved = await coupon();
@@ -78,7 +78,7 @@ test("staff add a dated coupon, change it, turn it off, then delete it", async (
   await edit.getByRole("button", { name: "Save" }).click();
   await expect(edit).toBeHidden();
   await expect(row).toContainText("৳200 off");
-  await expect(row).toContainText("50");
+  await expect(row).toContainText("0 of 50");
   await expect(row).toContainText("Scheduled");
   saved = await coupon();
   expect([saved.kind, saved.value, saved.max_uses, saved.ends_at]).toEqual(["fixed", 200, 50, null]);
@@ -92,8 +92,8 @@ test("staff add a dated coupon, change it, turn it off, then delete it", async (
   expect((await coupon()).active).toBe(false);
 
   await row.getByRole("button", { name: "Edit E2E-EID10" }).click();
-  page.once("dialog", (d) => d.accept());
   await edit.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog", { name: /^Delete / }).getByRole("button", { name: "Delete" }).click();
   await expect(row).toHaveCount(0);
   expect(await coupon()).toBeUndefined();
 });

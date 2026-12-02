@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import ConfirmDialog from "@/components/confirm-dialog";
 import ImagePicker from "@/components/image-picker";
 import LoadError from "@/components/load-error";
 import Modal from "@/components/modal";
@@ -18,16 +19,34 @@ import {
 import { attrsLabel, slugify } from "@/lib/format";
 import { alertBox, fieldLabel, input, primaryButton, secondaryButton, smallButton } from "@/lib/styles";
 
-// id is "new" to add a product.
-export default function ProductDialog({ id, onClose }: { id: string; onClose: () => void }) {
+// id is "new" to add a product; copyOf, with it, starts from that product.
+export default function ProductDialog({
+  id,
+  copyOf,
+  onClose,
+  onDuplicate,
+}: {
+  id: string;
+  copyOf: string | null;
+  onClose: () => void;
+  onDuplicate: (id: string) => void;
+}) {
   const isNew = id === "new";
-  const res = useQuery({ ...productQuery(id), enabled: !isNew });
+  const from = isNew ? copyOf : id;
+  const res = useQuery({ ...productQuery(from ?? ""), enabled: !!from });
   const title = isNew ? "Add product" : `Edit ${res.data?.title ?? "product"}`;
 
   return (
     <Modal label={title} onClose={onClose}>
-      {isNew || res.data ? (
-        <ProductForm product={res.data ?? null} title={title} onDone={onClose} />
+      {!from || res.data ? (
+        <ProductForm
+          key={res.data?.id}
+          product={isNew ? null : res.data!}
+          copy={isNew ? res.data : undefined}
+          title={title}
+          onDone={onClose}
+          onDuplicate={onDuplicate}
+        />
       ) : (
         <div className="p-6 md:p-8">
           {res.isError ? <LoadError error={res.error} retry={res.refetch} /> : <p className="text-sm text-muted-foreground">Loading…</p>}
@@ -48,18 +67,29 @@ const combinations = (options: ProductOption[]) =>
     [{}],
   );
 
-function ProductForm({ product: p, title, onDone }: { product: Product | null; title: string; onDone: () => void }) {
+type FormProps = {
+  product: Product | null; // null: a new product
+  copy?: Product; // a new product starts as a copy of this one: a draft, stock 0
+  title: string;
+  onDone: () => void;
+  onDuplicate: (id: string) => void;
+};
+
+function ProductForm({ product: p, copy, title, onDone, onDuplicate }: FormProps) {
   const queryClient = useQueryClient();
   const categories = useQuery(categoriesQuery);
+  const from = p ?? copy;
+  const startTitle = copy ? `${copy.title} (copy)` : p?.title;
   // A new product's slug follows its title until staff type their own.
-  const [slug, setSlug] = useState(p?.slug ?? "");
+  const [slug, setSlug] = useState(p?.slug ?? slugify(startTitle ?? ""));
   const [slugTyped, setSlugTyped] = useState(!!p);
-  const [categoryId, setCategoryId] = useState(p?.category_id ?? "");
-  const [description, setDescription] = useState(p?.description ?? "");
-  const [images, setImages] = useState(p?.images ?? []);
+  const [categoryId, setCategoryId] = useState(from?.category_id ?? "");
+  const [description, setDescription] = useState(from?.description ?? "");
+  const [images, setImages] = useState(from?.images ?? []);
   const [uploading, setUploading] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   // Values as typed, comma-separated.
-  const [options, setOptions] = useState(() => (p?.options ?? []).map((o) => ({ name: o.name, values: o.values.join(", ") })));
+  const [options, setOptions] = useState(() => (from?.options ?? []).map((o) => ({ name: o.name, values: o.values.join(", ") })));
   // Only the stock counts staff changed. The rest are sent as null, which keeps the
   // saved count, so a sale made while this form was open isn't undone.
   const [edited, setEdited] = useState<Record<string, string>>({});
@@ -117,7 +147,7 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
           <span className={fieldLabel}>Title</span>
           <input
             name="title"
-            defaultValue={p?.title}
+            defaultValue={startTitle}
             required
             maxLength={200}
             onChange={(e) => {
@@ -145,7 +175,7 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
           <span className={fieldLabel}>Category</span>
           <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={input}>
             <option value="">No category</option>
-            {(categories.data ?? (p?.category ? [p.category] : [])).map((c) => (
+            {(categories.data ?? (from?.category ? [from.category] : [])).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
@@ -154,7 +184,7 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
         </label>
         <label className="flex flex-col gap-2">
           <span className={fieldLabel}>Price (taka)</span>
-          <input name="price" type="number" min={1} max={10_000_000} defaultValue={p?.price} required className={input} />
+          <input name="price" type="number" min={1} max={10_000_000} defaultValue={from?.price} required className={input} />
         </label>
       </div>
 
@@ -165,7 +195,9 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
 
       <fieldset className="flex flex-col gap-3">
         <legend className={`${fieldLabel} mb-2`}>Photos</legend>
-        <p className="text-xs text-muted-foreground">The first is the cover. Any photo format works: each is saved as a WebP.</p>
+        <p className="text-xs text-muted-foreground">
+          The first is the cover; the arrows change the order. Any photo format works: each is saved as a WebP.
+        </p>
         <ImagePicker label="Photo" folder="products" max={20} value={images} onChange={setImages} onBusy={setUploading} />
       </fieldset>
 
@@ -258,16 +290,29 @@ function ProductForm({ product: p, title, onDone }: { product: Product | null; t
           Cancel
         </button>
         {p && (
+          <button type="button" onClick={() => onDuplicate(p.id)} className={secondaryButton}>
+            Duplicate
+          </button>
+        )}
+        {p && (
           <button
             type="button"
             disabled={remove.isPending}
-            onClick={() => {
-              if (confirm(`Delete ${p.title}? It leaves the shop; past orders keep their copy.`)) remove.mutate(p.id);
-            }}
+            onClick={() => setConfirming(true)}
             className="ml-auto cursor-pointer text-sm text-red-600 underline-offset-4 hover:underline disabled:opacity-50"
           >
             Delete
           </button>
+        )}
+        {p && confirming && (
+          <ConfirmDialog
+            title={`Delete ${p.title}?`}
+            action="Delete"
+            onConfirm={() => remove.mutate(p.id)}
+            onClose={() => setConfirming(false)}
+          >
+            It leaves the shop; past orders keep their copy.
+          </ConfirmDialog>
         )}
       </div>
     </form>

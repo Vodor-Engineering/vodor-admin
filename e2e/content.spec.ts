@@ -64,8 +64,14 @@ test("staff add a home page banner, hide it, then delete it", async ({ page }) =
   expect(await shopBanners()).not.toContain("E2E Summer Linen");
 
   await row.getByRole("button", { name: "Edit E2E Summer Linen" }).click();
-  page.once("dialog", (d) => d.accept());
+  const confirm = page.getByRole("dialog", { name: "Delete E2E Summer Linen?" });
   await edit.getByRole("button", { name: "Delete" }).click();
+  await expect(confirm.getByRole("button", { name: "Cancel" })).toBeFocused(); // Enter never deletes
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirm).toBeHidden();
+  await expect(edit).toBeVisible(); // backing out keeps the banner and its dialog
+  await edit.getByRole("button", { name: "Delete" }).click();
+  await confirm.getByRole("button", { name: "Delete" }).click();
   await expect(row).toHaveCount(0);
 });
 
@@ -113,8 +119,8 @@ test("staff write a page in sections, edit it, then delete it", async ({ page })
   ]);
 
   await row.getByRole("button", { name: "Edit E2E Policy" }).click();
-  page.once("dialog", (d) => d.accept());
   await edit.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog", { name: /^Delete / }).getByRole("button", { name: "Delete" }).click();
   await expect(row).toHaveCount(0);
   expect((await api.get("/v1/pages/e2e-policy")).status()).toBe(404);
 });

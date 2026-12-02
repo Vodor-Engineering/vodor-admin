@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import LoadError from "@/components/load-error";
 import { dashboardQuery, meQuery, type Dashboard, type Staff } from "@/lib/api";
-import { taka } from "@/lib/format";
+import { dayOf, taka } from "@/lib/format";
 import { eyebrow, pageTitle, sectionTitle } from "@/lib/styles";
 
 export default function Home() {
@@ -49,21 +49,30 @@ function Stats({ me }: { me: Staff }) {
   const d: Dashboard = res.data;
   // Only link to the pages this account can open.
   const link = (section: string, href: string) => (me.sections.includes(section) ? href : undefined);
+  const today = dayOf(new Date()); // YYYY-MM-DD in Dhaka
   const groups: [string, Card[]][] = [
     [
       "To do",
       [
         { label: "Pending", value: `${d.orders.pending}`, note: "new orders to confirm", href: link("orders", "/orders?status=pending") },
-        { label: "Processing", value: `${d.orders.processing}`, note: "packed or out for delivery", href: link("orders", "/orders?status=processing") },
+        { label: "Processing", value: `${d.orders.processing}`, note: "confirmed, being packed", href: link("orders", "/orders?status=processing") },
+        { label: "Shipped", value: `${d.orders.shipped}`, note: "with the courier, cash to collect", href: link("orders", "/orders?status=shipped") },
         { label: "Unread messages", value: `${d.unread_inquiries}`, note: "from the contact form", href: link("customers", "/messages?unread=true") },
+      ],
+    ],
+    [
+      "Sales",
+      [
+        { label: "Today", value: taka(d.today.sales), note: `${d.today.orders} orders, cancelled and returned left out`, href: link("reports", `/reports?from=${today}&to=${today}`) },
+        { label: "This month", value: taka(d.month.sales), note: `${d.month.orders} orders, ${taka(d.month.revenue)} collected`, href: link("reports", `/reports?from=${today.slice(0, 8)}01&to=${today}`) },
       ],
     ],
     [
       "All time",
       [
-        { label: "Sales", value: taka(d.orders.sales), note: `${d.orders.total - d.orders.cancelled} orders, cancelled ones left out`, href: link("reports", "/reports") },
+        { label: "Sales", value: taka(d.orders.sales), note: `${d.orders.total - d.orders.cancelled - d.orders.returned} orders, cancelled and returned left out`, href: link("reports", "/reports") },
         { label: "Revenue", value: taka(d.orders.revenue), note: `cash collected from ${d.orders.completed} completed orders`, href: link("reports", "/reports") },
-        { label: "Cancelled", value: `${d.orders.cancelled}`, note: "orders", href: link("orders", "/orders?status=cancelled") },
+        { label: "Cancelled", value: `${d.orders.cancelled}`, note: `orders, and ${d.orders.returned} returned`, href: link("orders", "/orders?status=cancelled") },
       ],
     ],
     [

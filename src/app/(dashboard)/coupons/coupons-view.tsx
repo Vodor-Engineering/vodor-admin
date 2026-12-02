@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import ConfirmDialog from "@/components/confirm-dialog";
 import LoadError from "@/components/load-error";
 import Modal from "@/components/modal";
 import { ApiError, couponsQuery, deleteCoupon, saveCoupon, type Coupon } from "@/lib/api";
@@ -42,9 +43,11 @@ const status = (c: Coupon, now: number) =>
     ? { label: "Off", style: "bg-gray-100 text-gray-800" }
     : c.ends_at && now >= Date.parse(c.ends_at)
       ? { label: "Ended", style: "bg-gray-100 text-gray-800" }
-      : c.starts_at && now < Date.parse(c.starts_at)
-        ? { label: "Scheduled", style: "bg-blue-100 text-blue-800" }
-        : { label: "Active", style: "bg-green-100 text-green-800" };
+      : c.max_uses !== null && c.used >= c.max_uses
+        ? { label: "Used up", style: "bg-gray-100 text-gray-800" }
+        : c.starts_at && now < Date.parse(c.starts_at)
+          ? { label: "Scheduled", style: "bg-blue-100 text-blue-800" }
+          : { label: "Active", style: "bg-green-100 text-green-800" };
 
 // ?id=new adds a coupon; ?id=<id> edits one.
 export default function CouponsView() {
@@ -78,7 +81,7 @@ export default function CouponsView() {
           <table className={table}>
             <thead className="border-b border-border">
               <tr>
-                {["Code", "Discount", "Runs", "Max uses", "Status"].map((h) => (
+                {["Code", "Discount", "Runs", "Uses", "Status"].map((h) => (
                   <th key={h} scope="col" className={th}>
                     {h}
                   </th>
@@ -96,7 +99,9 @@ export default function CouponsView() {
                     <td className={`${td} font-mono font-medium`}>{c.code}</td>
                     <td data-label="Discount" className={td}>{discount(c)}</td>
                     <td data-label="Runs" className={td}>{runs(c)}</td>
-                    <td data-label="Max uses" className={td}>{c.max_uses ?? "No limit"}</td>
+                    <td data-label="Uses" className={`${td} whitespace-nowrap`}>
+                      {c.max_uses === null ? `${c.used} (no limit)` : `${c.used} of ${c.max_uses}`}
+                    </td>
                     <td data-label="Status" className={td}>
                       <span className={`${badge} ${s.style}`}>{s.label}</span>
                     </td>
@@ -122,6 +127,7 @@ function CouponDialog({ coupon, onClose }: { coupon: Coupon | null; onClose: () 
   const queryClient = useQueryClient();
   const title = coupon ? `Edit ${coupon.code}` : "Add coupon";
   const [kind, setKind] = useState(coupon?.kind ?? "percent");
+  const [confirming, setConfirming] = useState(false);
 
   const done = () => {
     queryClient.invalidateQueries({ queryKey: couponsQuery.queryKey });
@@ -250,7 +256,7 @@ function CouponDialog({ coupon, onClose }: { coupon: Coupon | null; onClose: () 
             placeholder="No limit"
             className={input}
           />
-          <span className="text-xs text-muted-foreground">Every order that isn&apos;t cancelled counts as a use.</span>
+          <span className="text-xs text-muted-foreground">Every order that isn&apos;t cancelled or returned counts as a use.</span>
         </label>
 
         <label className="flex items-center gap-3 text-sm">
@@ -274,14 +280,21 @@ function CouponDialog({ coupon, onClose }: { coupon: Coupon | null; onClose: () 
             <button
               type="button"
               disabled={remove.isPending}
-              onClick={() => {
-                if (confirm(`Delete ${coupon.code}? Buyers can't use it any more; past orders keep their discount.`))
-                  remove.mutate(coupon.id);
-              }}
+              onClick={() => setConfirming(true)}
               className="ml-auto cursor-pointer text-sm text-red-600 underline-offset-4 hover:underline disabled:opacity-50"
             >
               Delete
             </button>
+          )}
+          {coupon && confirming && (
+            <ConfirmDialog
+              title={`Delete ${coupon.code}?`}
+              action="Delete"
+              onConfirm={() => remove.mutate(coupon.id)}
+              onClose={() => setConfirming(false)}
+            >
+              Buyers can&apos;t use it any more; past orders keep their discount.
+            </ConfirmDialog>
           )}
         </div>
       </form>

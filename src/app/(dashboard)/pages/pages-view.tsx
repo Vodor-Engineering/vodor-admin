@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import ConfirmDialog from "@/components/confirm-dialog";
 import LoadError from "@/components/load-error";
 import Modal from "@/components/modal";
 import RichText from "@/components/rich-text";
@@ -99,6 +100,7 @@ function PageDialog({ page, onClose }: { page: SitePage | null; onClose: () => v
   const [slug, setSlug] = useState(page?.slug ?? "");
   const [slugTyped, setSlugTyped] = useState(!!page);
   const [sections, setSections] = useState(() => (page?.sections ?? []).map(keyed));
+  const [confirming, setConfirming] = useState(false);
   const setSection = (key: number, change: Partial<PageSection>) =>
     setSections((all) => all.map((s) => (s.key === key ? { ...s, ...change } : s)));
 
@@ -210,13 +212,21 @@ function PageDialog({ page, onClose }: { page: SitePage | null; onClose: () => v
             <button
               type="button"
               disabled={remove.isPending}
-              onClick={() => {
-                if (confirm(`Delete ${page.title}? Links to it on the shop stop working.`)) remove.mutate(page.id);
-              }}
+              onClick={() => setConfirming(true)}
               className="ml-auto cursor-pointer text-sm text-red-600 underline-offset-4 hover:underline disabled:opacity-50"
             >
               Delete
             </button>
+          )}
+          {page && confirming && (
+            <ConfirmDialog
+              title={`Delete ${page.title}?`}
+              action="Delete"
+              onConfirm={() => remove.mutate(page.id)}
+              onClose={() => setConfirming(false)}
+            >
+              Links to it on the shop stop working.
+            </ConfirmDialog>
           )}
         </div>
       </form>

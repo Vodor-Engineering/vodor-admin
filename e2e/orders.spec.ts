@@ -34,6 +34,7 @@ test.beforeAll(async ({ playwright }) => {
         slug: "e2e-linen-shirt",
         price: 1500,
         active: true,
+        images: ["http://127.0.0.1:8091/storage/v1/object/public/media/products/e2e-linen.webp"],
         options: [{ name: "Size", values: ["M", "L"] }],
         variants: [
           { attrs: { Size: "M" }, stock: 5 },
@@ -83,6 +84,13 @@ test("staff work an order from the dashboard to cancelled", async ({ page }) => 
   await page.goto("/");
   const pending = page.getByRole("link", { name: /Pending/ });
   await expect(pending).toContainText("2");
+  // Both orders were placed today: ৳3,060 + ৳1,560.
+  for (const name of [/^Today/, /^This month/]) {
+    const card = page.getByRole("link", { name });
+    await expect(card).toContainText("৳4,620");
+    await expect(card).toContainText("2 orders");
+    await expect(card).toHaveAttribute("href", /^\/reports\?from=\d{4}-\d\d-\d\d&to=\d{4}-\d\d-\d\d$/);
+  }
   await pending.click();
   await expect(page).toHaveURL(/\/orders\?status=pending$/);
   await expect(page).toHaveTitle("Orders · Vodor Admin");
@@ -98,22 +106,47 @@ test("staff work an order from the dashboard to cancelled", async ({ page }) => 
   await expect(page.getByLabel("Search orders")).toHaveValue("Rahim");
   await expect(page.getByRole("button", { name: "pending" })).toHaveAttribute("aria-pressed", "true");
   await expect(rows).toHaveCount(2);
+  // Counts follow the search, whatever the status filter.
+  await expect(page.getByRole("button", { name: "pending" })).toHaveText("pending 1");
+  await expect(page.getByRole("button", { name: /^All/ })).toHaveText("All 1");
+
+  const tomorrow = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(Date.now() + 86_400_000);
+  await page.getByLabel("Placed from").fill(tomorrow);
+  await page.getByRole("button", { name: "Show" }).click();
+  await expect(page).toHaveURL(new RegExp(`from=${tomorrow}`));
+  await expect(page.getByText("No orders match.")).toBeVisible();
+  await page.getByRole("button", { name: "Any day" }).click();
+  await expect(rows).toHaveCount(2);
 
   await rows.getByRole("button", { name: /View order/ }).click();
   const order = page.getByRole("dialog", { name: /Order #\d+/ });
   await expect(order).toContainText("E2E Linen Shirt");
   await expect(order).toContainText("Size: M");
+  await expect(order.locator("li img")).toHaveAttribute("src", /e2e-linen\.webp$/); // the product photo
   await expect(order).toContainText("2 × ৳1,500 = ৳3,000");
   await expect(order).toContainText("৳3,060");
 
   await order.getByRole("button", { name: "Mark processing" }).click();
-  await expect(order.getByText("processing", { exact: true })).toBeVisible();
+  await expect(order.locator("header").getByText("processing", { exact: true })).toBeVisible();
   await expect(page.getByText("No orders match.")).toBeVisible(); // no longer pending
 
-  page.once("dialog", (d) => d.accept());
   await order.getByRole("button", { name: "Cancel order" }).click();
-  await expect(order.getByText("cancelled", { exact: true })).toBeVisible();
+  await page.getByRole("dialog", { name: /^Cancel order/ }).getByRole("button", { name: "Cancel order" }).click();
+  await expect(order.locator("header").getByText("cancelled", { exact: true })).toBeVisible();
   await expect(order.getByRole("button", { name: /Mark/ })).toHaveCount(0); // final
+
+  // The history names who did what; staff add notes to it.
+  const history = order.getByRole("list").last();
+  await expect(history.getByRole("listitem")).toHaveText([
+    /^Placed on the shop/,
+    /^Marked processing by E2E Staff Owner/,
+    /^Marked cancelled by E2E Staff Owner/,
+  ]);
+  const note = order.getByLabel("Add a note for the team");
+  await note.fill("Called: changed their mind");
+  await order.getByRole("button", { name: "Add note" }).click();
+  await expect(history.getByRole("listitem").last()).toContainText("E2E Staff Owner: Called: changed their mind");
+  await expect(note).toHaveValue("");
 
   await order.getByRole("button", { name: "Close" }).click();
   await expect(order).toBeHidden();
@@ -145,6 +178,51 @@ test("staff edit a customer and open their order", async ({ page }) => {
   const order = page.getByRole("dialog", { name: /Order #\d+/ });
   await expect(order).toContainText("Call before coming");
   await expect(order).toContainText("Size: L");
+
+  // The invoice opens in its own tab, without the sidebar, and prints from its button.
+  const [invoice] = await Promise.all([
+    page.context().waitForEvent("page"),
+    order.getByRole("link", { name: "Print invoice" }).click(),
+  ]);
+  await expect(invoice.getByRole("heading", { name: "Invoice" })).toBeVisible();
+  await expect(invoice.getByRole("main")).toContainText(/Order #\d+/);
+  await expect(invoice.getByRole("row", { name: /Size: L/ })).toContainText("৳1,500");
+  await expect(invoice.getByRole("main")).toContainText("Total, cash on delivery৳1,560");
+  await expect(invoice.getByRole("navigation")).toHaveCount(0);
+  await invoice.evaluate(() => (window.print = () => document.body.setAttribute("data-printed", "")));
+  await invoice.getByRole("button", { name: "Print" }).click();
+  await expect(invoice.locator("body")).toHaveAttribute("data-printed", "");
+  await invoice.close();
+
+  // Before it ships, the buyer asks for 2 in M instead, delivered elsewhere.
+  await order.getByRole("button", { name: "Edit order" }).click();
+  await order.getByLabel("Address").fill("Mirpur 11");
+  const line = order.getByRole("group", { name: "E2E Linen Shirt" });
+  await line.getByLabel("Option").selectOption({ label: "Size: M (5 in stock)" });
+  await line.getByLabel("Quantity").fill("2");
+  await order.getByRole("button", { name: "Save changes" }).click();
+  await expect(order.getByRole("button", { name: "Edit order" })).toBeVisible(); // back to the order
+  await expect(order).toContainText("Mirpur 11");
+  await expect(order).toContainText("2 × ৳1,500 = ৳3,000");
+  await expect(order).toContainText("Total, cash on delivery৳3,060");
+  await expect(order.getByRole("list").last().getByRole("listitem").last()).toContainText(
+    "Edited the order: delivery details changed; E2E Linen Shirt (L) removed; E2E Linen Shirt (M) ×2 added; total ৳1,560 → ৳3,060.",
+  );
+  let { variants } = await data(await api.get("/v1/admin/inventory?q=E2E Linen"));
+  const stock = (size: string) => variants.find((v: { attrs: { Size: string } }) => v.attrs.Size === size).stock;
+  expect([stock("M"), stock("L")]).toEqual([3, 3]);
+
+  // Handed to the courier, then it came back: the shirts go back in stock.
+  await order.getByRole("button", { name: "Mark shipped" }).click();
+  await expect(order.locator("header").getByText("shipped", { exact: true })).toBeVisible();
+  await expect(order.getByRole("button", { name: "Cancel order" })).toHaveCount(0); // too late to cancel
+  await order.getByRole("button", { name: "Mark returned" }).click();
+  await page.getByRole("dialog", { name: /^Mark order #\d+ returned/ }).getByRole("button", { name: "Mark returned" }).click();
+  await expect(order.locator("header").getByText("returned", { exact: true })).toBeVisible();
+  await expect(order.getByRole("button", { name: /Mark/ })).toHaveCount(0); // final
+  await expect(order.getByRole("button", { name: "Edit order" })).toHaveCount(0);
+  ({ variants } = await data(await api.get("/v1/admin/inventory?q=E2E Linen")));
+  expect([stock("M"), stock("L")]).toEqual([5, 3]);
 });
 
 test("staff read and delete a contact message", async ({ page }) => {
@@ -161,8 +239,8 @@ test("staff read and delete a contact message", async ({ page }) => {
 
   await page.getByRole("button", { name: "All", exact: true }).click();
   await expect(message.getByRole("button", { name: "Mark unread" })).toBeVisible();
-  page.once("dialog", (d) => d.accept());
   await message.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog", { name: /^Delete / }).getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("No messages yet.")).toBeVisible();
 });
 

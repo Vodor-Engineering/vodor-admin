@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { ApiError, uploadImage } from "@/lib/api";
 import { smallButton } from "@/lib/styles";
@@ -13,6 +14,18 @@ type Props = {
   onChange: Dispatch<SetStateAction<string[]>>;
   onBusy: (busy: boolean) => void; // the form shouldn't save mid-upload
 };
+
+// Swaps url with its neighbour: by -1 is left, toward the cover.
+const shift = (urls: string[], url: string, by: number) => {
+  const i = urls.indexOf(url);
+  const j = i + by;
+  if (i < 0 || j < 0 || j >= urls.length) return urls;
+  const next = [...urls];
+  [next[i], next[j]] = [next[j], next[i]];
+  return next;
+};
+
+const arrow = "cursor-pointer rounded-md p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground";
 
 // Photos picked from the device, in whatever format: each becomes a WebP in the
 // browser (lib/webp), then is uploaded.
@@ -55,13 +68,27 @@ export default function ImagePicker({ label, folder, max, value, onChange, onBus
                   Cover
                 </span>
               )}
-              <button
-                type="button"
-                onClick={() => onChange((v) => v.filter((u) => u !== url))}
-                className="cursor-pointer text-red-600 underline-offset-4 hover:underline"
-              >
-                Remove<span className="sr-only"> {`${label} ${i + 1}`.toLowerCase()}</span>
-              </button>
+              <span className="flex items-center gap-1">
+                {i > 0 && (
+                  <button type="button" onClick={() => onChange((v) => shift(v, url, -1))} className={arrow}>
+                    <ChevronLeft aria-hidden />
+                    <span className="sr-only">Move {`${label} ${i + 1}`.toLowerCase()} left</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onChange((v) => v.filter((u) => u !== url))}
+                  className="cursor-pointer text-red-600 underline-offset-4 hover:underline"
+                >
+                  Remove<span className="sr-only"> {`${label} ${i + 1}`.toLowerCase()}</span>
+                </button>
+                {i < value.length - 1 && (
+                  <button type="button" onClick={() => onChange((v) => shift(v, url, 1))} className={arrow}>
+                    <ChevronRight aria-hidden />
+                    <span className="sr-only">Move {`${label} ${i + 1}`.toLowerCase()} right</span>
+                  </button>
+                )}
+              </span>
             </li>
           ))}
         </ul>

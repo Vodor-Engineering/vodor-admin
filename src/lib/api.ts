@@ -98,6 +98,8 @@ export type Dashboard = {
   products: { total: number; active: number };
   stock: { out: number; low: number };
   unread_inquiries: number;
+  today: SalesTotals; // orders placed since midnight, Dhaka time
+  month: SalesTotals; // ...and since the 1st
 };
 
 export const dashboardQuery = queryOptions({
@@ -105,17 +107,23 @@ export const dashboardQuery = queryOptions({
   queryFn: () => api<Dashboard>("/v1/admin/dashboard"),
 });
 
-export const orderStatuses = ["pending", "processing", "completed", "cancelled"] as const;
+// shipped: with the courier; completed: delivered and the cash collected;
+// returned: the delivery failed or came back (stock back, like cancelled).
+export const orderStatuses = ["pending", "processing", "shipped", "completed", "cancelled", "returned"] as const;
 export type OrderStatus = (typeof orderStatuses)[number];
 
 export type Customer = { id: string; name: string; phone: string; address: string; created_at: string };
 
 export type OrderItem = {
   id: string;
+  product_id: string;
+  variant_id: string;
   title: string;
   attrs: Record<string, string>;
+  image: string; // the product's cover when ordered; "" if it had none
   price: number;
   quantity: number;
+  variants?: Variant[]; // the product's variants today, to swap a size; only on a single order
 };
 
 export type Order = {
@@ -135,12 +143,18 @@ export type Order = {
   total: number;
   created_at: string;
   items?: OrderItem[]; // only on a single order
+  events?: OrderEvent[]; // only on a single order, oldest first
 };
 
-export const ordersQuery = (f: { status?: string; q?: string; page?: number }) =>
+// A line of an order's history: a status change, or a staff note when status is "".
+export type OrderEvent = { id: string; by: string; status: OrderStatus | ""; note: string; created_at: string };
+
+// from and to: Dhaka days (YYYY-MM-DD), both included. counts: orders in each
+// status that match the rest of f.
+export const ordersQuery = (f: { status?: string; q?: string; from?: string; to?: string; page?: number }) =>
   queryOptions({
     queryKey: ["orders", f],
-    queryFn: () => apiPage<{ orders: Order[] }>(`/v1/admin/orders${qs(f)}`),
+    queryFn: () => apiPage<{ orders: Order[]; counts: Record<string, number> }>(`/v1/admin/orders${qs(f)}`),
     placeholderData: keepPreviousData,
   });
 
@@ -152,6 +166,16 @@ export const orderQuery = (id: string) =>
 
 export const setOrderStatus = (id: string, status: OrderStatus) =>
   api<{ order: Order }>(`/v1/admin/orders/${id}/status`, put({ status })).then((d) => d.order);
+
+// The whole order as it should be: the API moves the stock and works out the totals again.
+export type OrderEditInput = Pick<Order, "name" | "phone" | "address" | "zone" | "note"> & {
+  items: { variant_id: string; quantity: number }[];
+};
+export const editOrder = (id: string, input: OrderEditInput) =>
+  api<{ order: Order }>(`/v1/admin/orders/${id}`, put(input)).then((d) => d.order);
+
+export const addOrderNote = (id: string, note: string) =>
+  api<{ order: Order }>(`/v1/admin/orders/${id}/notes`, { method: "POST", body: JSON.stringify({ note }) }).then((d) => d.order);
 
 export type CustomerSummary = Customer & { orders: number; spent: number };
 
@@ -297,7 +321,8 @@ export type ProductInput = Omit<Product, "id" | "category" | "variants" | "creat
   variants: { attrs: Record<string, string>; stock: number | null }[];
 };
 
-export const productsQuery = (f: { q?: string; page?: number }) =>
+// category: an id or "none"; status: "active" or "hidden"; stock: "out".
+export const productsQuery = (f: { q?: string; category?: string; status?: string; stock?: string; page?: number }) =>
   queryOptions({
     queryKey: ["products", f],
     queryFn: () => apiPage<{ products: Product[] }>(`/v1/admin/products${qs(f)}`),
@@ -347,8 +372,9 @@ export type Coupon = {
   ends_at: string | null;
   max_uses: number | null;
   active: boolean;
+  used: number; // orders that took it, cancelled and returned left out
 };
-export type CouponInput = Omit<Coupon, "id">;
+export type CouponInput = Omit<Coupon, "id" | "used">;
 
 export const couponsQuery = queryOptions({
   queryKey: ["coupons"],
@@ -374,6 +400,12 @@ export type StoreSettings = {
   checkout_open: boolean;
   shipping_zones: ShippingZone[];
 };
+
+// The shop's public site info: its store details, for any staff member (the invoice).
+export const siteQuery = queryOptions({
+  queryKey: ["site"],
+  queryFn: () => api<{ settings: StoreSettings }>("/v1/site").then((d) => d.settings),
+});
 
 export const settingsQuery = queryOptions({
   queryKey: ["settings"],

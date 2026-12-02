@@ -54,8 +54,8 @@ test("the owner adds, disables and deletes a staff member", async ({ page, brows
   await clerkContext.close();
 
   await row.getByRole("button", { name: "Edit" }).click();
-  page.once("dialog", (d) => d.accept());
   await edit.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog", { name: /^Delete / }).getByRole("button", { name: "Delete" }).click();
   await expect(row).toHaveCount(0);
   expect(errors).toEqual([]);
 });
