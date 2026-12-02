@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type APIResponse } from "@playwright/test";
+import { pick, search } from "./filters";
 
 // Banners and pages, checked against what the shop's public API then serves.
 // Names start "E2E" so other specs' data never matches.
@@ -62,6 +63,10 @@ test("staff add a home page banner, hide it, then delete it", async ({ page }) =
   await expect(edit).toBeHidden();
   await expect(row).toContainText("Hidden");
   expect(await shopBanners()).not.toContain("E2E Summer Linen");
+  await pick(page, "Status", "On shop");
+  await expect(row).toHaveCount(0);
+  await pick(page, "Status", "Hidden");
+  await expect(row).toBeVisible();
 
   await row.getByRole("button", { name: "Edit E2E Summer Linen" }).click();
   const confirm = page.getByRole("dialog", { name: "Delete E2E Summer Linen?" });
@@ -100,6 +105,12 @@ test("staff write a page in sections, edit it, then delete it", async ({ page })
 
   const row = page.getByRole("row", { name: /E2E Policy/ });
   await expect(row).toContainText("e2e-policy");
+  await search(page, "Page", "E2E-POLICY"); // title or slug, any case
+  await expect(page).toHaveURL(/q=E2E-POLICY/);
+  await expect(row).toBeVisible();
+  await search(page, "Page", "no such page");
+  await expect(page.getByText("No pages match.")).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(row.getByRole("cell").nth(2)).toHaveText("2");
   expect((await data(await api.get("/v1/pages/e2e-policy"))).page.sections).toEqual([
     { title: "Returns", body: "<p>Within <strong>14 days</strong></p>" },

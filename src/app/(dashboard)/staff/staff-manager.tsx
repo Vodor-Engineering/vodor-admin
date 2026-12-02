@@ -2,18 +2,43 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { ChoiceFilter, NoMatch, TextFilter, Th } from "@/components/column-filter";
 import LoadError from "@/components/load-error";
 import { meQuery, staffQuery, type StaffMember } from "@/lib/api";
 import { eyebrow, pageTitle, primaryButton, smallButton, table, tableBox, td, th } from "@/lib/styles";
+import { useUrlState } from "@/lib/use-url-state";
 import StaffForm from "./staff-form";
+
+const roles = [
+  ["Any role", ""],
+  ["Owners", "owner"],
+  ["Staff", "staff"],
+] as const;
+const states = [
+  ["Any status", ""],
+  ["Active", "active"],
+  ["Disabled", "disabled"],
+] as const;
 
 // shortcut: plain <table>, a shop has a handful of staff; move to TanStack Table
 // when lists need sorting or paging (products, orders).
+// ?role, ?status and ?q filter the list from the column headers, all of it loaded, so here.
 export default function StaffManager() {
+  const { params, set } = useUrlState();
+  const role = params.get("role") ?? "";
+  const state = params.get("status") ?? "";
+  const search = params.get("q") ?? "";
+  const q = search.toLowerCase();
   const { data: me } = useQuery(meQuery); // the layout renders us only once this is loaded
   const isOwner = me?.role === "owner";
   const list = useQuery({ ...staffQuery, enabled: isOwner });
   const [editing, setEditing] = useState<StaffMember | "new" | null>(null);
+  const shown = (list.data ?? []).filter(
+    (s) =>
+      (!role || s.role === role) &&
+      (!state || s.active === (state === "active")) &&
+      (s.name.toLowerCase().includes(q) || s.email.toLowerCase().includes(q)),
+  );
 
   if (!me) return null;
   if (!isOwner) return <p className="text-sm">Only the owner can manage staff.</p>;
@@ -51,18 +76,20 @@ export default function StaffManager() {
           <table className={table}>
             <thead className="border-b border-border">
               <tr>
-                {["Name", "Email", "Role", "Sections", "Status", "Last login"].map((h) => (
-                  <th key={h} scope="col" className={th}>
-                    {h}
-                  </th>
-                ))}
+                <Th filter={<TextFilter column="Name" label="Name or email" value={search} onChange={(v) => set({ q: v })} />}>Name</Th>
+                <Th>Email</Th>
+                <Th filter={<ChoiceFilter column="Role" options={roles} value={role} onChange={(v) => set({ role: v })} />}>Role</Th>
+                <Th>Sections</Th>
+                <Th filter={<ChoiceFilter column="Status" options={states} value={state} onChange={(v) => set({ status: v })} />}>Status</Th>
+                <Th>Last login</Th>
                 <th scope="col" className={th}>
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {list.data.map((s) => (
+              {shown.length === 0 && <NoMatch span={7} what="staff" onClear={() => set({ role: null, status: null, q: null })} />}
+              {shown.map((s) => (
                 <tr key={s.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
                   <td className={`${td} font-medium whitespace-nowrap`}>
                     {s.name}

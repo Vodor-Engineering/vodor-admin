@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { NoMatch, TextFilter, Th } from "@/components/column-filter";
 import ConfirmDialog from "@/components/confirm-dialog";
 import LoadError from "@/components/load-error";
 import Modal from "@/components/modal";
@@ -24,12 +25,14 @@ import {
 } from "@/lib/styles";
 import { useUrlState } from "@/lib/use-url-state";
 
-// ?id=new adds a page; ?id=<id> edits one.
+// ?q filters the list from its column header (all of it is loaded, so here); ?id=new adds a page; ?id=<id> edits one.
 export default function PagesView() {
   const { params, set } = useUrlState();
   const id = params.get("id");
+  const q = params.get("q") ?? "";
   const list = useQuery(pagesQuery);
   const editing = list.data?.find((p) => p.id === id);
+  const shown = (list.data ?? []).filter((p) => `${p.title} ${p.slug}`.toLowerCase().includes(q.toLowerCase()));
 
   return (
     <section className="flex flex-col gap-8">
@@ -55,18 +58,17 @@ export default function PagesView() {
           <table className={table}>
             <thead className="border-b border-border">
               <tr>
-                {["Page", "Slug", "Sections"].map((h) => (
-                  <th key={h} scope="col" className={th}>
-                    {h}
-                  </th>
-                ))}
+                <Th filter={<TextFilter column="Page" label="Title or slug" value={q} onChange={(v) => set({ q: v })} />}>Page</Th>
+                <Th>Slug</Th>
+                <Th>Sections</Th>
                 <th scope="col" className={th}>
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {list.data.map((p) => (
+              {shown.length === 0 && <NoMatch span={4} what="pages" onClear={() => set({ q: null })} />}
+              {shown.map((p) => (
                 <tr key={p.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
                   <td className={`${td} font-medium`}>{p.title}</td>
                   <td data-label="Slug" className={`${td} text-muted-foreground`}>{p.slug}</td>

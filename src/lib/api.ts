@@ -2,7 +2,7 @@ import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 
 // vodor-backend. Its session cookie is httpOnly, so this app never sees the token;
 // the browser sends it with every call because of credentials: "include".
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
 export class ApiError extends Error {
   constructor(
@@ -151,7 +151,7 @@ export type OrderEvent = { id: string; by: string; status: OrderStatus | ""; not
 
 // from and to: Dhaka days (YYYY-MM-DD), both included. counts: orders in each
 // status that match the rest of f.
-export const ordersQuery = (f: { status?: string; q?: string; from?: string; to?: string; page?: number }) =>
+export const ordersQuery = (f: { status?: string; zone?: string; q?: string; from?: string; to?: string; page?: number }) =>
   queryOptions({
     queryKey: ["orders", f],
     queryFn: () => apiPage<{ orders: Order[]; counts: Record<string, number> }>(`/v1/admin/orders${qs(f)}`),
@@ -179,7 +179,8 @@ export const addOrderNote = (id: string, note: string) =>
 
 export type CustomerSummary = Customer & { orders: number; spent: number };
 
-export const customersQuery = (f: { q?: string; page?: number }) =>
+// repeat: only customers with 2 or more orders. from and to: Dhaka days they first ordered, both included.
+export const customersQuery = (f: { q?: string; repeat?: string; from?: string; to?: string; page?: number }) =>
   queryOptions({
     queryKey: ["customers", f],
     queryFn: () => apiPage<{ customers: CustomerSummary[] }>(`/v1/admin/customers${qs(f)}`),
@@ -347,12 +348,13 @@ export type StockRow = {
   variant_id: string;
   product_id: string;
   title: string;
+  category: string; // its name, "" for none
   attrs: Record<string, string>;
   stock: number;
   active: boolean; // the product is on the shop
 };
 
-export const stockQuery = (f: { q?: string; level?: string; page?: number }) =>
+export const stockQuery = (f: { q?: string; level?: string; category?: string; page?: number }) =>
   queryOptions({
     queryKey: ["stock", f],
     queryFn: () => apiPage<{ variants: StockRow[] }>(`/v1/admin/inventory${qs(f)}`),

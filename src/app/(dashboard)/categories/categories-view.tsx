@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { NoMatch, TextFilter, Th } from "@/components/column-filter";
 import ConfirmDialog from "@/components/confirm-dialog";
 import ImagePicker from "@/components/image-picker";
 import LoadError from "@/components/load-error";
@@ -24,12 +25,14 @@ import {
 } from "@/lib/styles";
 import { useUrlState } from "@/lib/use-url-state";
 
-// ?id=new adds a category; ?id=<id> edits one.
+// ?q filters the list from its column header (all of it is loaded, so here); ?id=new adds a category; ?id=<id> edits one.
 export default function CategoriesView() {
   const { params, set } = useUrlState();
   const id = params.get("id");
+  const q = params.get("q") ?? "";
   const list = useQuery(categoriesQuery);
   const editing = list.data?.find((c) => c.id === id);
+  const shown = (list.data ?? []).filter((c) => `${c.name} ${c.slug}`.toLowerCase().includes(q.toLowerCase()));
 
   return (
     <section className="flex flex-col gap-8">
@@ -55,18 +58,17 @@ export default function CategoriesView() {
           <table className={table}>
             <thead className="border-b border-border">
               <tr>
-                {["Name", "Slug", "Position"].map((h) => (
-                  <th key={h} scope="col" className={th}>
-                    {h}
-                  </th>
-                ))}
+                <Th filter={<TextFilter column="Name" label="Name or slug" value={q} onChange={(v) => set({ q: v })} />}>Name</Th>
+                <Th>Slug</Th>
+                <Th>Position</Th>
                 <th scope="col" className={th}>
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {list.data.map((c) => (
+              {shown.length === 0 && <NoMatch span={4} what="categories" onClear={() => set({ q: null })} />}
+              {shown.map((c) => (
                 <tr key={c.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
                   <td className={`${td} font-medium`}>{c.name}</td>
                   <td data-label="Slug" className={`${td} text-muted-foreground`}>{c.slug}</td>

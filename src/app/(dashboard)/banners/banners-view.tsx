@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { ChoiceFilter, NoMatch, Th } from "@/components/column-filter";
 import ConfirmDialog from "@/components/confirm-dialog";
 import ImagePicker from "@/components/image-picker";
 import LoadError from "@/components/load-error";
@@ -24,12 +25,23 @@ import {
 } from "@/lib/styles";
 import { useUrlState } from "@/lib/use-url-state";
 
-// ?id=new adds a banner; ?id=<id> edits one.
+const statuses = [
+  ["All", ""],
+  ["On shop", "active"],
+  ["Hidden", "hidden"],
+] as const;
+
+// ?status filters the list from its column header (all of it is loaded, so here); ?id=new adds a
+// banner; ?id=<id> edits one.
 export default function BannersView() {
   const { params, set } = useUrlState();
   const id = params.get("id");
+  const show = params.get("status") ?? "";
   const list = useQuery(bannersQuery);
   const editing = list.data?.find((b) => b.id === id);
+  const all = list.data ?? [];
+  const counts = { "": all.length, active: all.filter((b) => b.active).length, hidden: all.filter((b) => !b.active).length };
+  const shown = all.filter((b) => !show || b.active === (show === "active"));
 
   return (
     <section className="flex flex-col gap-8">
@@ -48,25 +60,27 @@ export default function BannersView() {
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
-      ) : list.data.length === 0 ? (
+      ) : all.length === 0 ? (
         <p className="text-sm">No banners yet.</p>
       ) : (
         <div className={tableBox}>
           <table className={table}>
             <thead className="border-b border-border">
               <tr>
-                {["Banner", "Link", "Position", "Status"].map((h) => (
-                  <th key={h} scope="col" className={th}>
-                    {h}
-                  </th>
-                ))}
+                <Th>Banner</Th>
+                <Th>Link</Th>
+                <Th>Position</Th>
+                <Th filter={<ChoiceFilter column="Status" options={statuses} value={show} counts={counts} onChange={(v) => set({ status: v })} />}>
+                  Status
+                </Th>
                 <th scope="col" className={th}>
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {list.data.map((b) => (
+              {shown.length === 0 && <NoMatch span={5} what="banners" onClear={() => set({ status: null })} />}
+              {shown.map((b) => (
                 <tr key={b.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
                   <td className={`${td} font-medium`}>
                     <span className="flex items-center gap-3">

@@ -25,6 +25,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import LiveOrders, { SoundToggle } from "@/components/live-orders";
 import Logo from "@/components/logo";
 import { isUnauthenticated, logout, meQuery } from "@/lib/api";
 
@@ -103,6 +104,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     );
   }
 
+  const orders = me.data.sections.includes("orders"); // gets new orders live
   // Only the sections this account has; owners have them all.
   const links = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -178,6 +180,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <p className="truncate text-sm font-medium text-white">{me.data.name}</p>
             <p className="text-xs text-sidebar-foreground/60 capitalize">{me.data.role}</p>
           </div>
+          {orders && (
+            <SoundToggle
+              className={`${navLink(false)} w-full cursor-pointer`}
+              textClass={label}
+              title={collapsed ? "New order sound" : undefined}
+            />
+          )}
           <Link
             href="/account"
             onClick={closeMenu}
@@ -217,6 +226,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </header>
         <main className="min-w-0 p-4 lg:p-6">{children}</main>
       </div>
+      {orders && <LiveOrders />}
     </div>
   );
 }

@@ -1,21 +1,30 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { ChoiceFilter, DateFilter, NoMatch, TextFilter, Th } from "@/components/column-filter";
 import LoadError from "@/components/load-error";
 import Pager from "@/components/pager";
-import SearchBox from "@/components/search-box";
 import { customersQuery } from "@/lib/api";
 import { dateTime, taka } from "@/lib/format";
 import { eyebrow, pageTitle, smallButton, table, tableBox, td, th } from "@/lib/styles";
 import { useUrlState } from "@/lib/use-url-state";
 import CustomerDialog from "./customer-dialog";
 
-// ?q and ?page filter the list; ?id opens that customer.
+const orderCounts = [
+  ["Any", ""],
+  ["2 or more (repeat buyers)", "true"],
+] as const;
+
+// ?repeat, ?q, ?from, ?to and ?page filter the list, from the column headers; ?id opens that customer.
 export default function CustomersView() {
   const { params, page, set } = useUrlState();
   const q = params.get("q") ?? "";
+  const repeat = params.get("repeat") ?? "";
+  const from = params.get("from") ?? "";
+  const to = params.get("to") ?? "";
   const id = params.get("id");
-  const list = useQuery(customersQuery({ q, page }));
+  const list = useQuery(customersQuery({ q, repeat, from, to, page }));
+  const filtered = !!(q || repeat || from || to);
 
   return (
     <section className="flex flex-col gap-8">
@@ -25,31 +34,39 @@ export default function CustomersView() {
         <p className="mt-2 text-sm">Everyone who has ordered, one record per phone number.</p>
       </header>
 
-      <SearchBox value={q} label="Search customers" placeholder="Phone or name" onSearch={(v) => set({ q: v, page: null })} />
-
       {list.isPending ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
-      ) : list.data.customers.length === 0 ? (
-        <p className="text-sm">No customers{q ? " match" : " yet"}.</p>
+      ) : !filtered && list.data.customers.length === 0 ? (
+        <p className="text-sm">No customers yet.</p>
       ) : (
         <>
           <div className={tableBox}>
             <table className={table}>
               <thead className="border-b border-border">
                 <tr>
-                  {["Name", "Phone", "Address", "Orders", "Spent", "Since"].map((h) => (
-                    <th key={h} scope="col" className={th}>
-                      {h}
-                    </th>
-                  ))}
+                  <Th filter={<TextFilter column="Name" label="Name or phone" value={q} onChange={(v) => set({ q: v, page: null })} />}>
+                    Name
+                  </Th>
+                  <Th>Phone</Th>
+                  <Th>Address</Th>
+                  <Th filter={<ChoiceFilter column="Orders" options={orderCounts} value={repeat} onChange={(v) => set({ repeat: v, page: null })} />}>
+                    Orders
+                  </Th>
+                  <Th>Spent</Th>
+                  <Th filter={<DateFilter column="Since" from={from} to={to} onChange={(from, to) => set({ from, to, page: null })} />}>
+                    Since
+                  </Th>
                   <th scope="col" className={th}>
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
+                {list.data.customers.length === 0 && (
+                  <NoMatch span={7} what="customers" onClear={() => set({ q: null, repeat: null, from: null, to: null, page: null })} />
+                )}
                 {list.data.customers.map((c) => (
                   <tr key={c.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
                     <td className={`${td} font-medium`}>{c.name}</td>

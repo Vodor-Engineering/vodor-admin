@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pick, search } from "./filters";
 
 // Seeded by e2e/start-api.sh. Not auth.spec's owner: its logout would sign this file out.
 const owner = { email: "staff-owner@e2e.test", password: "e2e-password-123" };
@@ -49,6 +50,18 @@ test("the owner adds, disables and deletes a staff member", async ({ page, brows
   await edit.getByLabel("Active").uncheck();
   await edit.getByRole("button", { name: "Save" }).click();
   await expect(row).toContainText("Disabled");
+  // Filtered here, from the whole list.
+  const ownerRow = page.getByRole("row", { name: new RegExp(owner.email) });
+  await pick(page, "Status", "Disabled");
+  await expect(row).toBeVisible();
+  await expect(ownerRow).toHaveCount(0);
+  await pick(page, "Role", "Owners");
+  await expect(page.getByText("No staff match.")).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await search(page, "Name", owner.email.toUpperCase()); // name or email, any case
+  await expect(ownerRow).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await search(page, "Name", "");
   await cp.reload();
   await expect(cp).toHaveURL(/\/login$/);
   await clerkContext.close();

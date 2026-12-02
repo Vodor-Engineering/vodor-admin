@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type APIResponse } from "@playwright/test";
+import { pick, search } from "./filters";
 
 // Builds a category and a product in the admin, works its stock, then deletes
 // both. Names start "E2E Catalog" / "E2E Tees" so other specs' data never matches.
@@ -53,6 +54,11 @@ test("staff add a category and a product with options and stock", async ({ page 
   await cat.getByRole("button", { name: "Save" }).click();
   await expect(cat).toBeHidden();
   await expect(page.getByRole("row", { name: /E2E Tees/ })).toContainText("e2e-tees");
+  await search(page, "Name", "E2E-TEES"); // name or slug, any case
+  await expect(page).toHaveURL(/q=E2E-TEES/);
+  await expect(page.getByRole("main").getByRole("row")).toHaveCount(2); // with the header row
+  await search(page, "Name", "no such category");
+  await expect(page.getByText("No categories match.")).toBeVisible();
 
   await page.goto("/products");
   await page.getByRole("button", { name: "Add product" }).click();
@@ -101,16 +107,16 @@ test("staff add a category and a product with options and stock", async ({ page 
   await expect(row.locator("img")).toHaveAttribute("src", photoURL!); // the cover
 
   // Filters: other specs' products are in other categories.
-  await page.getByLabel("Category").selectOption("E2E Tees");
+  await pick(page, "Category", "E2E Tees");
   await expect(page).toHaveURL(/category=[0-9a-f-]{36}/);
   await expect(page.getByRole("main").getByRole("row")).toHaveCount(2); // with the header
-  await page.getByRole("button", { name: "Draft" }).click();
+  await pick(page, "Status", "Draft");
   await expect(page.getByText("No products match.")).toBeVisible();
-  await page.getByRole("button", { name: "On shop" }).click();
+  await pick(page, "Status", "On shop");
   await expect(row).toBeVisible();
-  await page.getByRole("button", { name: "Out of stock" }).click();
+  await pick(page, "Stock", "Out of stock");
   await expect(page.getByText("No products match.")).toBeVisible(); // S has 4
-  await page.getByRole("button", { name: "Out of stock" }).click();
+  await pick(page, "Stock", "Any");
   await expect(row).toBeVisible();
 
   // What the shop now serves.
@@ -153,18 +159,25 @@ test("staff add a category and a product with options and stock", async ({ page 
 
 test("inventory lists what's out of stock and saves a new count", async ({ page }) => {
   await page.goto("/inventory?level=out&q=E2E Catalog");
-  await expect(page.getByRole("button", { name: "Out of stock" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Filter Stock (on)" })).toBeVisible();
   const count = page.getByLabel("Stock of E2E Catalog Tee (Size: M)");
   await expect(count).toHaveValue("0");
   await expect(page.getByLabel("Stock of E2E Catalog Tee (Size: S)")).toHaveCount(0);
 
   await count.fill("7");
   await page.getByRole("button", { name: "Save stock of E2E Catalog Tee (Size: M)" }).click();
-  await expect(page.getByText("Nothing matches.")).toBeVisible(); // no longer out
+  await expect(page.getByText("No variants match.")).toBeVisible(); // no longer out
 
-  await page.getByRole("button", { name: "All", exact: true }).click();
+  await pick(page, "Stock", "All");
   await expect(count).toHaveValue("7");
   expect(stockOf(await variants(), "M")).toBe(7);
+
+  await pick(page, "Category", "E2E Tees");
+  await expect(page).toHaveURL(/category=[0-9a-f-]{36}/);
+  await expect(count).toHaveValue("7");
+  await expect(page.getByRole("row", { name: /E2E Catalog Tee/ }).first()).toContainText("E2E Tees"); // its Category column
+  await pick(page, "Category", "No category");
+  await expect(page.getByText("No variants match.")).toBeVisible();
 });
 
 test("editing keeps counts it didn't touch, then the category and product are deleted", async ({ page }) => {

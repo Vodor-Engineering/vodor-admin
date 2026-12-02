@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type APIResponse } from "@playwright/test";
+import { pick, search } from "./filters";
 
 // Coupons and store settings, checked against what the API saved.
 const owner = { email: "staff-owner@e2e.test", password: "e2e-password-123" };
@@ -80,6 +81,20 @@ test("staff add a dated coupon, change it, turn it off, then delete it", async (
   await expect(row).toContainText("৳200 off");
   await expect(row).toContainText("0 of 50");
   await expect(row).toContainText("Scheduled");
+  // Filtered here, from the whole list: by status, and by code in any case.
+  await pick(page, "Status", "Active");
+  await expect(row).toHaveCount(0);
+  await pick(page, "Status", "Scheduled");
+  await expect(row).toBeVisible();
+  await search(page, "Code", "eid10");
+  await expect(page).toHaveURL(/q=eid10/);
+  await expect(row).toBeVisible();
+  await page.getByRole("button", { name: "Filter Status (on)" }).click();
+  await expect(page.getByRole("dialog", { name: "Filter Status" }).getByRole("button", { name: /^Scheduled/ })).toContainText("1");
+  await page.keyboard.press("Escape");
+  await search(page, "Code", "no-such-code");
+  await expect(page.getByText("No coupons match.")).toBeVisible();
+  await page.goto("/coupons");
   saved = await coupon();
   expect([saved.kind, saved.value, saved.max_uses, saved.ends_at]).toEqual(["fixed", 200, 50, null]);
   expect(Date.parse(saved.starts_at)).toBe(dayStart(dhakaDay(1)));

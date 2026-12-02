@@ -91,6 +91,38 @@ body {
     overflow: hidden;
     clip-path: inset(50%);
   }
+  /* A header with column filters shows as a row of chips, one per filterable column, so the
+     filters stay in reach above the cards. */
+  .card-table thead:has([data-column-filter]) {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    margin-bottom: 0.75rem;
+    border: 0;
+  }
+  .card-table thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .card-table thead th {
+    display: none;
+  }
+  .card-table thead th:has([data-column-filter]) {
+    display: block;
+    height: auto;
+    padding: 0.125rem 0.125rem 0.125rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 9999px;
+    background: var(--color-card);
+  }
   .card-table tr {
     border: 1px solid var(--color-border);
     border-radius: 0.75rem;
