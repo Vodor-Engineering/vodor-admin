@@ -10,6 +10,7 @@ test.describe.configure({ mode: "serial" });
 
 let api: APIRequestContext;
 let errors: string[];
+let sizeL: string; // E2E Linen Shirt's L variant
 
 const data = async (res: APIResponse) => {
   expect(res.ok(), await res.text()).toBe(true);
@@ -46,6 +47,7 @@ test.beforeAll(async ({ playwright }) => {
   );
   const variant = (size: string) =>
     product.variants.find((v: { attrs: { Size: string } }) => v.attrs.Size === size).id;
+  sizeL = variant("L");
   const order = (o: object) => api.post("/v1/orders", { data: { zone: "Inside Dhaka", ...o } });
   await data(
     await order({
@@ -292,4 +294,47 @@ test("on a phone, each order is a card with labelled fields", async ({ page }) =
   await pick(page, "Status", "Cancelled");
   await expect(page).toHaveURL(/status=cancelled/);
   await expect(page.getByRole("main").locator('td[data-label="Status"]').first()).toHaveText("cancelled");
+});
+
+test("a new order pops up live on any page, with a chime that can be turned off", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { notes: number };
+    w.notes = 0; // the chime is two notes
+    const note = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function () {
+      w.notes++;
+      return note.call(this);
+    };
+  });
+  const listening = page.waitForResponse((r) => r.url().includes("/v1/admin/orders/stream"));
+  await page.goto("/products");
+  expect((await listening).status()).toBe(200);
+  const notes = () => page.evaluate(() => (window as unknown as { notes: number }).notes);
+  const sound = page.getByRole("button", { name: /New order sound/ });
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
+
+  const place = async () =>
+    (
+      await data(
+        await api.post("/v1/orders", {
+          data: { name: "Tania", phone: "01612345678", address: "Banani", zone: "Inside Dhaka", items: [{ variant_id: sizeL, quantity: 1 }] },
+        }),
+      )
+    ).order;
+  const first = await place();
+  const cards = page.getByRole("status");
+  await expect(cards).toContainText(`New order #${first.number}`);
+  await expect(cards).toContainText("Tania · ৳1,560");
+  await expect.poll(notes).toBe(2);
+
+  await sound.click();
+  await expect(sound).toHaveAttribute("aria-pressed", "false");
+  const second = await place();
+  await expect(cards).toContainText(`New order #${second.number}`);
+  await expect(cards.getByText(/^New order #/)).toHaveCount(2); // newest first
+  expect(await notes()).toBe(2); // silent
+
+  await cards.getByRole("link", { name: "View order" }).first().click();
+  await expect(page.getByRole("dialog", { name: `Order #${second.number}` })).toBeVisible();
+  await expect(cards.getByText(/^New order #/)).toHaveCount(1);
 });
