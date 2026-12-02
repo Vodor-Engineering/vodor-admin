@@ -49,6 +49,13 @@ body {
     "calt" 1;
 }
 
+/* Paper is white, even with "Background graphics" on (the invoice). */
+@media print {
+  body {
+    background: white;
+  }
+}
+
 ::selection {
   background: var(--color-primary);
   color: var(--color-primary-foreground);

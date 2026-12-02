@@ -74,6 +74,9 @@ function OrderDetails({ o }: { o: Order }) {
       <header className="flex flex-wrap items-center gap-3">
         <h2 className="text-lg leading-none font-semibold">Order #{o.number}</h2>
         <span className={statusBadge[o.status]}>{o.status}</span>
+        <Link href={`/invoice?id=${o.id}`} target="_blank" className={`${smallButton} ml-auto`}>
+          Print invoice
+        </Link>
         <p className="w-full text-sm text-muted-foreground">Placed {dateTime(o.created_at)}</p>
       </header>
 

@@ -179,6 +179,21 @@ test("staff edit a customer and open their order", async ({ page }) => {
   await expect(order).toContainText("Call before coming");
   await expect(order).toContainText("Size: L");
 
+  // The invoice opens in its own tab, without the sidebar, and prints from its button.
+  const [invoice] = await Promise.all([
+    page.context().waitForEvent("page"),
+    order.getByRole("link", { name: "Print invoice" }).click(),
+  ]);
+  await expect(invoice.getByRole("heading", { name: "Invoice" })).toBeVisible();
+  await expect(invoice.getByRole("main")).toContainText(/Order #\d+/);
+  await expect(invoice.getByRole("row", { name: /Size: L/ })).toContainText("৳1,500");
+  await expect(invoice.getByRole("main")).toContainText("Total, cash on delivery৳1,560");
+  await expect(invoice.getByRole("navigation")).toHaveCount(0);
+  await invoice.evaluate(() => (window.print = () => document.body.setAttribute("data-printed", "")));
+  await invoice.getByRole("button", { name: "Print" }).click();
+  await expect(invoice.locator("body")).toHaveAttribute("data-printed", "");
+  await invoice.close();
+
   // Handed to the courier, then it came back: the shirt goes back in stock.
   await order.getByRole("button", { name: "Mark shipped" }).click();
   await expect(order.locator("header").getByText("shipped", { exact: true })).toBeVisible();

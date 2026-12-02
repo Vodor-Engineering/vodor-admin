@@ -362,7 +362,7 @@ export type Coupon = {
   ends_at: string | null;
   max_uses: number | null;
   active: boolean;
-  used: number; // orders that took it, cancelled ones left out
+  used: number; // orders that took it, cancelled and returned left out
 };
 export type CouponInput = Omit<Coupon, "id" | "used">;
 
@@ -390,6 +390,12 @@ export type StoreSettings = {
   checkout_open: boolean;
   shipping_zones: ShippingZone[];
 };
+
+// The shop's public site info: its store details, for any staff member (the invoice).
+export const siteQuery = queryOptions({
+  queryKey: ["site"],
+  queryFn: () => api<{ settings: StoreSettings }>("/v1/site").then((d) => d.settings),
+});
 
 export const settingsQuery = queryOptions({
   queryKey: ["settings"],
