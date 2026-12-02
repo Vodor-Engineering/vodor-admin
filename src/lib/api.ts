@@ -116,11 +116,14 @@ export type Customer = { id: string; name: string; phone: string; address: strin
 
 export type OrderItem = {
   id: string;
+  product_id: string;
+  variant_id: string;
   title: string;
   attrs: Record<string, string>;
   image: string; // the product's cover when ordered; "" if it had none
   price: number;
   quantity: number;
+  variants?: Variant[]; // the product's variants today, to swap a size; only on a single order
 };
 
 export type Order = {
@@ -163,6 +166,13 @@ export const orderQuery = (id: string) =>
 
 export const setOrderStatus = (id: string, status: OrderStatus) =>
   api<{ order: Order }>(`/v1/admin/orders/${id}/status`, put({ status })).then((d) => d.order);
+
+// The whole order as it should be: the API moves the stock and works out the totals again.
+export type OrderEditInput = Pick<Order, "name" | "phone" | "address" | "zone" | "note"> & {
+  items: { variant_id: string; quantity: number }[];
+};
+export const editOrder = (id: string, input: OrderEditInput) =>
+  api<{ order: Order }>(`/v1/admin/orders/${id}`, put(input)).then((d) => d.order);
 
 export const addOrderNote = (id: string, note: string) =>
   api<{ order: Order }>(`/v1/admin/orders/${id}/notes`, { method: "POST", body: JSON.stringify({ note }) }).then((d) => d.order);

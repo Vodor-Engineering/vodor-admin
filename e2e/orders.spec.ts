@@ -194,7 +194,25 @@ test("staff edit a customer and open their order", async ({ page }) => {
   await expect(invoice.locator("body")).toHaveAttribute("data-printed", "");
   await invoice.close();
 
-  // Handed to the courier, then it came back: the shirt goes back in stock.
+  // Before it ships, the buyer asks for 2 in M instead, delivered elsewhere.
+  await order.getByRole("button", { name: "Edit order" }).click();
+  await order.getByLabel("Address").fill("Mirpur 11");
+  const line = order.getByRole("group", { name: "E2E Linen Shirt" });
+  await line.getByLabel("Option").selectOption({ label: "Size: M (5 in stock)" });
+  await line.getByLabel("Quantity").fill("2");
+  await order.getByRole("button", { name: "Save changes" }).click();
+  await expect(order.getByRole("button", { name: "Edit order" })).toBeVisible(); // back to the order
+  await expect(order).toContainText("Mirpur 11");
+  await expect(order).toContainText("2 × ৳1,500 = ৳3,000");
+  await expect(order).toContainText("Total, cash on delivery৳3,060");
+  await expect(order.getByRole("list").last().getByRole("listitem").last()).toContainText(
+    "Edited the order: delivery details changed; E2E Linen Shirt (L) removed; E2E Linen Shirt (M) ×2 added; total ৳1,560 → ৳3,060.",
+  );
+  let { variants } = await data(await api.get("/v1/admin/inventory?q=E2E Linen"));
+  const stock = (size: string) => variants.find((v: { attrs: { Size: string } }) => v.attrs.Size === size).stock;
+  expect([stock("M"), stock("L")]).toEqual([3, 3]);
+
+  // Handed to the courier, then it came back: the shirts go back in stock.
   await order.getByRole("button", { name: "Mark shipped" }).click();
   await expect(order.locator("header").getByText("shipped", { exact: true })).toBeVisible();
   await expect(order.getByRole("button", { name: "Cancel order" })).toHaveCount(0); // too late to cancel
@@ -202,8 +220,9 @@ test("staff edit a customer and open their order", async ({ page }) => {
   await page.getByRole("dialog", { name: /^Mark order #\d+ returned/ }).getByRole("button", { name: "Mark returned" }).click();
   await expect(order.locator("header").getByText("returned", { exact: true })).toBeVisible();
   await expect(order.getByRole("button", { name: /Mark/ })).toHaveCount(0); // final
-  const { variants } = await data(await api.get("/v1/admin/inventory?q=E2E Linen"));
-  expect(variants.find((v: { attrs: { Size: string } }) => v.attrs.Size === "L").stock).toBe(3);
+  await expect(order.getByRole("button", { name: "Edit order" })).toHaveCount(0);
+  ({ variants } = await data(await api.get("/v1/admin/inventory?q=E2E Linen")));
+  expect([stock("M"), stock("L")]).toEqual([5, 3]);
 });
 
 test("staff read and delete a contact message", async ({ page }) => {
