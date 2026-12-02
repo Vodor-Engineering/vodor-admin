@@ -107,7 +107,9 @@ export const dashboardQuery = queryOptions({
   queryFn: () => api<Dashboard>("/v1/admin/dashboard"),
 });
 
-export const orderStatuses = ["pending", "processing", "completed", "cancelled"] as const;
+// shipped: with the courier; completed: delivered and the cash collected;
+// returned: the delivery failed or came back (stock back, like cancelled).
+export const orderStatuses = ["pending", "processing", "shipped", "completed", "cancelled", "returned"] as const;
 export type OrderStatus = (typeof orderStatuses)[number];
 
 export type Customer = { id: string; name: string; phone: string; address: string; created_at: string };

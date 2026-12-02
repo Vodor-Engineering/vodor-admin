@@ -178,6 +178,17 @@ test("staff edit a customer and open their order", async ({ page }) => {
   const order = page.getByRole("dialog", { name: /Order #\d+/ });
   await expect(order).toContainText("Call before coming");
   await expect(order).toContainText("Size: L");
+
+  // Handed to the courier, then it came back: the shirt goes back in stock.
+  await order.getByRole("button", { name: "Mark shipped" }).click();
+  await expect(order.locator("header").getByText("shipped", { exact: true })).toBeVisible();
+  await expect(order.getByRole("button", { name: "Cancel order" })).toHaveCount(0); // too late to cancel
+  await order.getByRole("button", { name: "Mark returned" }).click();
+  await page.getByRole("dialog", { name: /^Mark order #\d+ returned/ }).getByRole("button", { name: "Mark returned" }).click();
+  await expect(order.locator("header").getByText("returned", { exact: true })).toBeVisible();
+  await expect(order.getByRole("button", { name: /Mark/ })).toHaveCount(0); // final
+  const { variants } = await data(await api.get("/v1/admin/inventory?q=E2E Linen"));
+  expect(variants.find((v: { attrs: { Size: string } }) => v.attrs.Size === "L").stock).toBe(3);
 });
 
 test("staff read and delete a contact message", async ({ page }) => {

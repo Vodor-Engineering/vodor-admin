@@ -256,7 +256,7 @@ function CouponDialog({ coupon, onClose }: { coupon: Coupon | null; onClose: () 
             placeholder="No limit"
             className={input}
           />
-          <span className="text-xs text-muted-foreground">Every order that isn&apos;t cancelled counts as a use.</span>
+          <span className="text-xs text-muted-foreground">Every order that isn&apos;t cancelled or returned counts as a use.</span>
         </label>
 
         <label className="flex items-center gap-3 text-sm">

@@ -13,15 +13,24 @@ import { alertBox, dangerButton, fieldLabel, input, primaryButton, secondaryButt
 // Where an order can go next; completed and cancelled are final. Mirrors
 // order.next in vodor-backend, which enforces it.
 const next: Partial<Record<OrderStatus, OrderStatus[]>> = {
-  pending: ["processing", "completed", "cancelled"],
-  processing: ["completed", "cancelled"],
+  pending: ["processing", "shipped", "completed", "cancelled"],
+  processing: ["shipped", "completed", "cancelled"],
+  shipped: ["completed", "returned"],
 };
 
 const actionLabel: Record<OrderStatus, string> = {
   pending: "",
   processing: "Mark processing",
+  shipped: "Mark shipped",
   completed: "Mark completed",
   cancelled: "Cancel order",
+  returned: "Mark returned",
+};
+
+// These put the stock back and can't be undone, so they ask first.
+const asks: Partial<Record<OrderStatus, { title: (n: number) => string; action: string }>> = {
+  cancelled: { title: (n) => `Cancel order #${n}?`, action: "Cancel order" },
+  returned: { title: (n) => `Mark order #${n} returned?`, action: "Mark returned" },
 };
 
 export default function OrderDialog({ id, onClose }: { id: string; onClose: () => void }) {
@@ -48,7 +57,7 @@ export default function OrderDialog({ id, onClose }: { id: string; onClose: () =
 function OrderDetails({ o }: { o: Order }) {
   const queryClient = useQueryClient();
   const { data: me } = useQuery(meQuery);
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<OrderStatus | null>(null); // a status that asks first
   const move = useMutation({
     mutationFn: (s: OrderStatus) => setOrderStatus(o.id, s),
     onSuccess: (saved) => {
@@ -145,23 +154,23 @@ function OrderDetails({ o }: { o: Order }) {
               key={s}
               type="button"
               disabled={move.isPending}
-              onClick={() => (s === "cancelled" ? setConfirming(true) : move.mutate(s))}
-              className={s === "cancelled" ? dangerButton : primaryButton}
+              onClick={() => (asks[s] ? setConfirming(s) : move.mutate(s))}
+              className={asks[s] ? dangerButton : primaryButton}
             >
               {actionLabel[s]}
             </button>
           ))}
         </div>
       )}
-      {confirming && (
+      {confirming && asks[confirming] && (
         <ConfirmDialog
-          title={`Cancel order #${o.number}?`}
-          action="Cancel order"
+          title={asks[confirming].title(o.number)}
+          action={asks[confirming].action}
           keep="Keep order"
-          onConfirm={() => move.mutate("cancelled")}
-          onClose={() => setConfirming(false)}
+          onConfirm={() => move.mutate(confirming)}
+          onClose={() => setConfirming(null)}
         >
-          Its items go back in stock.
+          Its items go back in stock, and it can&apos;t be changed after.
         </ConfirmDialog>
       )}
 
