@@ -49,6 +49,20 @@ test("the owner adds, disables and deletes a staff member", async ({ page, brows
   await edit.getByLabel("Active").uncheck();
   await edit.getByRole("button", { name: "Save" }).click();
   await expect(row).toContainText("Disabled");
+  // Filtered here, from the whole list.
+  const ownerRow = page.getByRole("row", { name: new RegExp(owner.email) });
+  await page.getByRole("button", { name: "Disabled" }).click();
+  await expect(row).toBeVisible();
+  await expect(ownerRow).toHaveCount(0);
+  await page.getByRole("button", { name: "Owners" }).click();
+  await expect(page.getByText("No staff match.")).toBeVisible();
+  await page.getByRole("button", { name: "Any role" }).click();
+  await page.getByRole("button", { name: "Any status" }).click();
+  await page.getByLabel("Search staff").fill(owner.email.toUpperCase());
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(ownerRow).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await page.getByRole("button", { name: "Clear" }).click();
   await cp.reload();
   await expect(cp).toHaveURL(/\/login$/);
   await clerkContext.close();

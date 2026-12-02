@@ -53,6 +53,13 @@ test("staff add a category and a product with options and stock", async ({ page 
   await cat.getByRole("button", { name: "Save" }).click();
   await expect(cat).toBeHidden();
   await expect(page.getByRole("row", { name: /E2E Tees/ })).toContainText("e2e-tees");
+  await page.getByLabel("Search categories").fill("E2E-TEES"); // name or slug, any case
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page).toHaveURL(/q=E2E-TEES/); // else the next fill races the box's reset
+  await expect(page.getByRole("main").getByRole("row")).toHaveCount(2); // with the header row
+  await page.getByLabel("Search categories").fill("no such category");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByText("No categories match.")).toBeVisible();
 
   await page.goto("/products");
   await page.getByRole("button", { name: "Add product" }).click();
@@ -165,6 +172,12 @@ test("inventory lists what's out of stock and saves a new count", async ({ page 
   await page.getByRole("button", { name: "All", exact: true }).click();
   await expect(count).toHaveValue("7");
   expect(stockOf(await variants(), "M")).toBe(7);
+
+  await page.getByLabel("Category").selectOption("E2E Tees");
+  await expect(page).toHaveURL(/category=[0-9a-f-]{36}/);
+  await expect(count).toHaveValue("7");
+  await page.getByLabel("Category").selectOption("No category");
+  await expect(page.getByText("Nothing matches.")).toBeVisible();
 });
 
 test("editing keeps counts it didn't touch, then the category and product are deleted", async ({ page }) => {

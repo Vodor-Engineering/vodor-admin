@@ -3,8 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import ConfirmDialog from "@/components/confirm-dialog";
+import FilterPills from "@/components/filter-pills";
 import LoadError from "@/components/load-error";
 import Modal from "@/components/modal";
+import SearchBox from "@/components/search-box";
 import { ApiError, couponsQuery, deleteCoupon, saveCoupon, type Coupon } from "@/lib/api";
 import { date, dayOf, dayStart, taka } from "@/lib/format";
 import {
@@ -49,13 +51,30 @@ const status = (c: Coupon, now: number) =>
           ? { label: "Scheduled", style: "bg-blue-100 text-blue-800" }
           : { label: "Active", style: "bg-green-100 text-green-800" };
 
+const statuses = [
+  ["All", ""],
+  ["Active", "active"],
+  ["Scheduled", "scheduled"],
+  ["Used up", "used up"],
+  ["Ended", "ended"],
+  ["Off", "off"],
+] as const;
+
+// ?status and ?q filter the list (all of it is loaded, so here, not in the API);
 // ?id=new adds a coupon; ?id=<id> edits one.
 export default function CouponsView() {
   const { params, set } = useUrlState();
   const id = params.get("id");
+  const show = params.get("status") ?? "";
+  const q = params.get("q") ?? "";
   const list = useQuery(couponsQuery);
   const editing = list.data?.find((c) => c.id === id);
   const [now] = useState(Date.now); // status as of opening the page
+  // Counts follow the search, like the orders page's.
+  const found = (list.data ?? []).filter((c) => c.code.toLowerCase().includes(q.toLowerCase())).map((c) => ({ c, s: status(c, now) }));
+  const counts: Record<string, number> = { "": found.length };
+  for (const { s } of found) counts[s.label.toLowerCase()] = (counts[s.label.toLowerCase()] ?? 0) + 1;
+  const shown = found.filter(({ s }) => !show || s.label.toLowerCase() === show);
 
   return (
     <section className="flex flex-col gap-8">
@@ -70,12 +89,17 @@ export default function CouponsView() {
         </button>
       </header>
 
+      <div className="flex flex-col gap-4">
+        <FilterPills label="Status" options={statuses} value={show} counts={counts} onChange={(v) => set({ status: v })} />
+        <SearchBox value={q} label="Search coupons" placeholder="Code" onSearch={(v) => set({ q: v })} />
+      </div>
+
       {list.isPending ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
-      ) : list.data.length === 0 ? (
-        <p className="text-sm">No coupons yet.</p>
+      ) : shown.length === 0 ? (
+        <p className="text-sm">No coupons{list.data.length ? " match" : " yet"}.</p>
       ) : (
         <div className={tableBox}>
           <table className={table}>
@@ -92,8 +116,7 @@ export default function CouponsView() {
               </tr>
             </thead>
             <tbody>
-              {list.data.map((c) => {
-                const s = status(c, now);
+              {shown.map(({ c, s }) => {
                 return (
                   <tr key={c.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
                     <td className={`${td} font-mono font-medium`}>{c.code}</td>

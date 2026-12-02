@@ -4,21 +4,24 @@ import { useQuery } from "@tanstack/react-query";
 import LoadError from "@/components/load-error";
 import Pager from "@/components/pager";
 import SearchBox from "@/components/search-box";
-import { orderStatuses, ordersQuery } from "@/lib/api";
+import DateRange from "@/components/date-range";
+import { orderStatuses, ordersQuery, siteQuery } from "@/lib/api";
 import { dateTime, taka } from "@/lib/format";
-import { eyebrow, fieldLabel, filterPill, input, pageTitle, smallButton, statusBadge, table, tableBox, td, th } from "@/lib/styles";
+import { eyebrow, filterPill, input, pageTitle, smallButton, statusBadge, table, tableBox, td, th } from "@/lib/styles";
 import { useUrlState } from "@/lib/use-url-state";
 import OrderDialog from "./order-dialog";
 
-// ?status, ?q, ?from, ?to and ?page filter the list; ?id opens that order.
+// ?status, ?zone, ?q, ?from, ?to and ?page filter the list; ?id opens that order.
 export default function OrdersView() {
   const { params, page, set } = useUrlState();
   const status = params.get("status") ?? "";
   const q = params.get("q") ?? "";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
+  const zone = params.get("zone") ?? "";
   const id = params.get("id");
-  const list = useQuery(ordersQuery({ status, q, from, to, page }));
+  const list = useQuery(ordersQuery({ status, zone, q, from, to, page }));
+  const zones = useQuery(siteQuery).data?.shipping_zones;
   const counts = list.data?.counts;
 
   return (
@@ -30,23 +33,38 @@ export default function OrdersView() {
       </header>
 
       <div className="flex flex-col gap-4">
-        <div role="group" aria-label="Status" className="flex flex-wrap gap-2">
-          {["", ...orderStatuses].map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={status === s}
-              onClick={() => set({ status: s, page: null })}
-              className={filterPill}
-            >
-              {s || "All"}{" "}
-              {counts && (
-                <span className="tabular-nums opacity-70">
-                  {s ? (counts[s] ?? 0) : Object.values(counts).reduce((a, b) => a + b, 0)}
-                </span>
-              )}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Status" className="flex flex-wrap gap-2">
+            {["", ...orderStatuses].map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={status === s}
+                onClick={() => set({ status: s, page: null })}
+                className={filterPill}
+              >
+                {s || "All"}{" "}
+                {counts && (
+                  <span className="tabular-nums opacity-70">
+                    {s ? (counts[s] ?? 0) : Object.values(counts).reduce((a, b) => a + b, 0)}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+          <select
+            aria-label="Delivery area"
+            value={zone}
+            onChange={(e) => set({ zone: e.target.value, page: null })}
+            className={`${input} h-8 w-auto!`} // input is w-full
+          >
+            <option value="">All areas</option>
+            {zones?.map((z) => (
+              <option key={z.name} value={z.name}>
+                {z.name}
+              </option>
+            ))}
+          </select>
         </div>
         <SearchBox
           value={q}
@@ -54,32 +72,7 @@ export default function OrdersView() {
           placeholder="#order number, phone or name"
           onSearch={(v) => set({ q: v, page: null })}
         />
-        {/* Applies on Enter or Show, like SearchBox. key: a range from the URL resets the fields. */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            set({ from: String(f.get("from")), to: String(f.get("to")), page: null });
-          }}
-          className="flex flex-wrap items-end gap-3"
-        >
-          <label className="flex flex-col gap-2">
-            <span className={fieldLabel}>Placed from</span>
-            <input key={from} name="from" type="date" defaultValue={from} className={`${input} w-40`} />
-          </label>
-          <label className="flex flex-col gap-2">
-            <span className={fieldLabel}>To</span>
-            <input key={to} name="to" type="date" defaultValue={to} className={`${input} w-40`} />
-          </label>
-          <button type="submit" className={`${smallButton} h-9`}>
-            Show
-          </button>
-          {(from || to) && (
-            <button type="button" onClick={() => set({ from: null, to: null, page: null })} className={`${smallButton} h-9`}>
-              Any day
-            </button>
-          )}
-        </form>
+        <DateRange from={from} to={to} fromLabel="Placed from" onChange={(from, to) => set({ from, to, page: null })} />
       </div>
 
       {list.isPending ? (
@@ -87,7 +80,7 @@ export default function OrdersView() {
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
       ) : list.data.orders.length === 0 ? (
-        <p className="text-sm">No orders{status || q || from || to ? " match" : " yet"}.</p>
+        <p className="text-sm">No orders{status || zone || q || from || to ? " match" : " yet"}.</p>
       ) : (
         <>
           <div className={tableBox}>

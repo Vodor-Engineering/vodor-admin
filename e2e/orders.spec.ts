@@ -118,6 +118,15 @@ test("staff work an order from the dashboard to cancelled", async ({ page }) => 
   await page.getByRole("button", { name: "Any day" }).click();
   await expect(rows).toHaveCount(2);
 
+  // By delivery area. Through the URL: store.spec edits the areas the dropdown lists, in parallel.
+  await page.goto("/orders?status=pending&q=Rahim&zone=Outside+Dhaka");
+  await expect(page.getByText("No orders match.")).toBeVisible();
+  await page.goto("/orders?status=pending&q=Rahim&zone=Inside+Dhaka");
+  await expect(rows).toHaveCount(2);
+  await page.getByLabel("Delivery area").selectOption({ label: "All areas" });
+  await expect(page).not.toHaveURL(/zone=/);
+  await expect(rows).toHaveCount(2);
+
   await rows.getByRole("button", { name: /View order/ }).click();
   const order = page.getByRole("dialog", { name: /Order #\d+/ });
   await expect(order).toContainText("E2E Linen Shirt");
@@ -164,6 +173,21 @@ test("staff edit a customer and open their order", async ({ page }) => {
   const row = page.getByRole("row", { name: /01812345678/ });
   await expect(row).toContainText("৳1,560");
   await expect(page.getByRole("main").getByRole("row")).toHaveCount(2);
+
+  // Each customer here has ordered once, and both first ordered today.
+  const repeat = page.getByRole("button", { name: "Repeat buyers" });
+  await repeat.click();
+  await expect(repeat).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("No customers match.")).toBeVisible();
+  await repeat.click();
+  await expect(row).toBeVisible();
+  const tomorrow = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(Date.now() + 86_400_000);
+  await page.getByLabel("First order from").fill(tomorrow);
+  await page.getByRole("button", { name: "Show" }).click();
+  await expect(page).toHaveURL(new RegExp(`from=${tomorrow}`));
+  await expect(page.getByText("No customers match.")).toBeVisible();
+  await page.getByRole("button", { name: "Any day" }).click();
+  await expect(row).toBeVisible();
 
   await row.getByRole("button", { name: "View Karim" }).click();
   const customer = page.getByRole("dialog", { name: "Karim" });

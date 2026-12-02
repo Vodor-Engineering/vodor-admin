@@ -2,18 +2,43 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import FilterPills from "@/components/filter-pills";
 import LoadError from "@/components/load-error";
+import SearchBox from "@/components/search-box";
 import { meQuery, staffQuery, type StaffMember } from "@/lib/api";
 import { eyebrow, pageTitle, primaryButton, smallButton, table, tableBox, td, th } from "@/lib/styles";
+import { useUrlState } from "@/lib/use-url-state";
 import StaffForm from "./staff-form";
+
+const roles = [
+  ["Any role", ""],
+  ["Owners", "owner"],
+  ["Staff", "staff"],
+] as const;
+const states = [
+  ["Any status", ""],
+  ["Active", "active"],
+  ["Disabled", "disabled"],
+] as const;
 
 // shortcut: plain <table>, a shop has a handful of staff; move to TanStack Table
 // when lists need sorting or paging (products, orders).
+// ?role, ?status and ?q filter the list, all of it loaded, so here.
 export default function StaffManager() {
+  const { params, set } = useUrlState();
+  const role = params.get("role") ?? "";
+  const state = params.get("status") ?? "";
+  const q = params.get("q")?.toLowerCase() ?? "";
   const { data: me } = useQuery(meQuery); // the layout renders us only once this is loaded
   const isOwner = me?.role === "owner";
   const list = useQuery({ ...staffQuery, enabled: isOwner });
   const [editing, setEditing] = useState<StaffMember | "new" | null>(null);
+  const shown = (list.data ?? []).filter(
+    (s) =>
+      (!role || s.role === role) &&
+      (!state || s.active === (state === "active")) &&
+      (s.name.toLowerCase().includes(q) || s.email.toLowerCase().includes(q)),
+  );
 
   if (!me) return null;
   if (!isOwner) return <p className="text-sm">Only the owner can manage staff.</p>;
@@ -42,10 +67,20 @@ export default function StaffManager() {
         />
       )}
 
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <FilterPills label="Role" options={roles} value={role} onChange={(v) => set({ role: v })} />
+          <FilterPills label="Status" options={states} value={state} onChange={(v) => set({ status: v })} />
+        </div>
+        <SearchBox value={params.get("q") ?? ""} label="Search staff" placeholder="Name or email" onSearch={(v) => set({ q: v })} />
+      </div>
+
       {list.isPending ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
+      ) : shown.length === 0 ? (
+        <p className="text-sm">No staff match.</p>
       ) : (
         <div className={tableBox}>
           <table className={table}>
@@ -62,7 +97,7 @@ export default function StaffManager() {
               </tr>
             </thead>
             <tbody>
-              {list.data.map((s) => (
+              {shown.map((s) => (
                 <tr key={s.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
                   <td className={`${td} font-medium whitespace-nowrap`}>
                     {s.name}

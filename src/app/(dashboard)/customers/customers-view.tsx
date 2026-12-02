@@ -1,21 +1,25 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import DateRange from "@/components/date-range";
 import LoadError from "@/components/load-error";
 import Pager from "@/components/pager";
 import SearchBox from "@/components/search-box";
 import { customersQuery } from "@/lib/api";
 import { dateTime, taka } from "@/lib/format";
-import { eyebrow, pageTitle, smallButton, table, tableBox, td, th } from "@/lib/styles";
+import { eyebrow, filterPill, pageTitle, smallButton, table, tableBox, td, th } from "@/lib/styles";
 import { useUrlState } from "@/lib/use-url-state";
 import CustomerDialog from "./customer-dialog";
 
-// ?q and ?page filter the list; ?id opens that customer.
+// ?repeat, ?q, ?from, ?to and ?page filter the list; ?id opens that customer.
 export default function CustomersView() {
   const { params, page, set } = useUrlState();
   const q = params.get("q") ?? "";
+  const repeat = params.get("repeat") ?? "";
+  const from = params.get("from") ?? "";
+  const to = params.get("to") ?? "";
   const id = params.get("id");
-  const list = useQuery(customersQuery({ q, page }));
+  const list = useQuery(customersQuery({ q, repeat, from, to, page }));
 
   return (
     <section className="flex flex-col gap-8">
@@ -25,14 +29,27 @@ export default function CustomersView() {
         <p className="mt-2 text-sm">Everyone who has ordered, one record per phone number.</p>
       </header>
 
-      <SearchBox value={q} label="Search customers" placeholder="Phone or name" onSearch={(v) => set({ q: v, page: null })} />
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={!!repeat}
+            onClick={() => set({ repeat: repeat ? null : "true", page: null })}
+            className={`${filterPill} normal-case!`}
+          >
+            Repeat buyers
+          </button>
+          <SearchBox value={q} label="Search customers" placeholder="Phone or name" onSearch={(v) => set({ q: v, page: null })} />
+        </div>
+        <DateRange from={from} to={to} fromLabel="First order from" onChange={(from, to) => set({ from, to, page: null })} />
+      </div>
 
       {list.isPending ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
       ) : list.data.customers.length === 0 ? (
-        <p className="text-sm">No customers{q ? " match" : " yet"}.</p>
+        <p className="text-sm">No customers{q || repeat || from || to ? " match" : " yet"}.</p>
       ) : (
         <>
           <div className={tableBox}>

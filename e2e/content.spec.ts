@@ -62,6 +62,10 @@ test("staff add a home page banner, hide it, then delete it", async ({ page }) =
   await expect(edit).toBeHidden();
   await expect(row).toContainText("Hidden");
   expect(await shopBanners()).not.toContain("E2E Summer Linen");
+  await page.getByRole("button", { name: /^On shop \d+$/ }).click();
+  await expect(row).toHaveCount(0);
+  await page.getByRole("button", { name: /^Hidden \d+$/ }).click();
+  await expect(row).toBeVisible();
 
   await row.getByRole("button", { name: "Edit E2E Summer Linen" }).click();
   const confirm = page.getByRole("dialog", { name: "Delete E2E Summer Linen?" });
@@ -100,6 +104,14 @@ test("staff write a page in sections, edit it, then delete it", async ({ page })
 
   const row = page.getByRole("row", { name: /E2E Policy/ });
   await expect(row).toContainText("e2e-policy");
+  await page.getByLabel("Search pages").fill("E2E-POLICY");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page).toHaveURL(/q=E2E-POLICY/); // else the next fill races the box's reset
+  await expect(row).toBeVisible();
+  await page.getByLabel("Search pages").fill("no such page");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByText("No pages match.")).toBeVisible();
+  await page.getByRole("button", { name: "Clear" }).click();
   await expect(row.getByRole("cell").nth(2)).toHaveText("2");
   expect((await data(await api.get("/v1/pages/e2e-policy"))).page.sections).toEqual([
     { title: "Returns", body: "<p>Within <strong>14 days</strong></p>" },

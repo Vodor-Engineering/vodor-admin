@@ -6,6 +6,7 @@ import ConfirmDialog from "@/components/confirm-dialog";
 import ImagePicker from "@/components/image-picker";
 import LoadError from "@/components/load-error";
 import Modal from "@/components/modal";
+import SearchBox from "@/components/search-box";
 import { ApiError, categoriesQuery, deleteCategory, saveCategory, type Category } from "@/lib/api";
 import { slugify } from "@/lib/format";
 import {
@@ -24,12 +25,14 @@ import {
 } from "@/lib/styles";
 import { useUrlState } from "@/lib/use-url-state";
 
-// ?id=new adds a category; ?id=<id> edits one.
+// ?q filters the list (all of it is loaded, so here); ?id=new adds a category; ?id=<id> edits one.
 export default function CategoriesView() {
   const { params, set } = useUrlState();
   const id = params.get("id");
+  const q = params.get("q") ?? "";
   const list = useQuery(categoriesQuery);
   const editing = list.data?.find((c) => c.id === id);
+  const shown = (list.data ?? []).filter((c) => `${c.name} ${c.slug}`.toLowerCase().includes(q.toLowerCase()));
 
   return (
     <section className="flex flex-col gap-8">
@@ -44,12 +47,14 @@ export default function CategoriesView() {
         </button>
       </header>
 
+      <SearchBox value={q} label="Search categories" placeholder="Name or slug" onSearch={(v) => set({ q: v })} />
+
       {list.isPending ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
-      ) : list.data.length === 0 ? (
-        <p className="text-sm">No categories yet.</p>
+      ) : shown.length === 0 ? (
+        <p className="text-sm">No categories{list.data.length ? " match" : " yet"}.</p>
       ) : (
         <div className={tableBox}>
           <table className={table}>
@@ -66,7 +71,7 @@ export default function CategoriesView() {
               </tr>
             </thead>
             <tbody>
-              {list.data.map((c) => (
+              {shown.map((c) => (
                 <tr key={c.id} className="border-b border-border transition-colors last:border-0 hover:bg-muted/50">
                   <td className={`${td} font-medium`}>{c.name}</td>
                   <td data-label="Slug" className={`${td} text-muted-foreground`}>{c.slug}</td>

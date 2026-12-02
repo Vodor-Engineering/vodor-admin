@@ -5,7 +5,7 @@ import { useState } from "react";
 import LoadError from "@/components/load-error";
 import Pager from "@/components/pager";
 import SearchBox from "@/components/search-box";
-import { ApiError, setStock, stockQuery, type StockRow } from "@/lib/api";
+import { ApiError, categoriesQuery, setStock, stockQuery, type StockRow } from "@/lib/api";
 import { attrsLabel } from "@/lib/format";
 import { badge, eyebrow, filterPill, input, pageTitle, smallButton, table, tableBox, td, th } from "@/lib/styles";
 import { useUrlState } from "@/lib/use-url-state";
@@ -16,12 +16,14 @@ const levels = [
   ["Low stock", "low"],
 ] as const;
 
-// ?level (out or low), ?q and ?page filter the list.
+// ?level (out or low), ?category (an id, or none), ?q and ?page filter the list.
 export default function InventoryView() {
   const { params, page, set } = useUrlState();
   const q = params.get("q") ?? "";
   const level = params.get("level") ?? "";
-  const list = useQuery(stockQuery({ q, level, page }));
+  const category = params.get("category") ?? "";
+  const list = useQuery(stockQuery({ q, level, category, page }));
+  const categories = useQuery(categoriesQuery);
 
   return (
     <section className="flex flex-col gap-8">
@@ -45,6 +47,20 @@ export default function InventoryView() {
             </button>
           ))}
         </div>
+        <select
+          aria-label="Category"
+          value={category}
+          onChange={(e) => set({ category: e.target.value, page: null })}
+          className={`${input} h-8 w-auto!`} // input is w-full
+        >
+          <option value="">All categories</option>
+          {categories.data?.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+          <option value="none">No category</option>
+        </select>
         <SearchBox value={q} label="Search inventory" placeholder="Product name" onSearch={(v) => set({ q: v, page: null })} />
       </div>
 
@@ -53,7 +69,7 @@ export default function InventoryView() {
       ) : list.isError ? (
         <LoadError error={list.error} retry={list.refetch} />
       ) : list.data.variants.length === 0 ? (
-        <p className="text-sm">{q || level ? "Nothing matches." : "No products yet."}</p>
+        <p className="text-sm">{q || level || category ? "Nothing matches." : "No products yet."}</p>
       ) : (
         <>
           <div className={tableBox}>
