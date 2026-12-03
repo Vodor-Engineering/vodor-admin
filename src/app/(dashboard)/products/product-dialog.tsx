@@ -196,7 +196,7 @@ function ProductForm({ product: p, copy, title, onDone, onDuplicate }: FormProps
       <fieldset className="flex flex-col gap-3">
         <legend className={`${fieldLabel} mb-2`}>Photos</legend>
         <p className="text-xs text-muted-foreground">
-          The first is the cover; the arrows change the order. Any photo format works: each is saved as a WebP.
+          The first is the cover; the arrows change the order. Any photo format works: each is saved as a WebP, with the shop&apos;s watermark if it&apos;s on.
         </p>
         <ImagePicker label="Photo" folder="products" max={20} value={images} onChange={setImages} onBusy={setUploading} />
       </fieldset>

@@ -19,7 +19,9 @@ createServer((req, res) => {
   }
   const read = req.url.match(/^\/storage\/v1\/object\/public\/media\/(.+)$/);
   const file = read && files.get(read[1]);
-  if (req.method === "GET" && file) return res.writeHead(200, { "Content-Type": file.type }).end(file.body);
+  // Like the real bucket, readable from any site: the admin fetches a watermark logo from here.
+  if (req.method === "GET" && file)
+    return res.writeHead(200, { "Content-Type": file.type, "Access-Control-Allow-Origin": "*" }).end(file.body);
   if (req.url === "/health") return res.end("ok");
   res.writeHead(404).end();
 }).listen(8091, "127.0.0.1");

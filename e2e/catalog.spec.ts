@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type APIResponse } from "@playwright/test";
+import { expect, test, type APIRequestContext, type APIResponse, type Page } from "@playwright/test";
 import { pick, search } from "./filters";
 
 // Builds a category and a product in the admin, works its stock, then deletes
@@ -22,6 +22,29 @@ const stockOf = (vs: Variant[], size: string) => vs.find((v) => v.attrs.Size ===
 // Where e2e/fake-storage.mjs serves uploads, like the media bucket's public URLs.
 const mediaURL = (folder: string) =>
   new RegExp(`^http://127\\.0\\.0\\.1:8091/storage/v1/object/public/media/${folder}/[0-9a-f-]{36}\\.webp$`);
+
+// A stored photo's four quarters, top left first, each with its brightest and its reddest pixel.
+const quarters = async (page: Page, url: string) =>
+  page.evaluate(
+    async (b64) => {
+      const photo = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))]));
+      const ctx = new OffscreenCanvas(photo.width, photo.height).getContext("2d")!;
+      ctx.drawImage(photo, 0, 0);
+      const w = photo.width / 2;
+      const h = photo.height / 2;
+      return [[0, 0], [w, 0], [0, h], [w, h]].map(([x, y]) => {
+        const d = ctx.getImageData(x, y, w, h).data;
+        let bright = 0;
+        let red = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          bright = Math.max(bright, d[i] + d[i + 1] + d[i + 2]);
+          red = Math.max(red, d[i] - d[i + 1]);
+        }
+        return { bright, red };
+      });
+    },
+    (await (await api.get(url)).body()).toString("base64"),
+  );
 
 test.beforeAll(async ({ playwright }) => {
   api = await playwright.request.newContext({
@@ -215,4 +238,99 @@ test("editing keeps counts it didn't touch, then the category and product are de
   await page.getByRole("dialog", { name: "Edit E2E Catalog Tee" }).getByRole("button", { name: "Delete" }).click();
   await page.getByRole("dialog", { name: /^Delete / }).getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("No products match.")).toBeVisible();
+});
+
+test("staff add many products from photos at once", async ({ page }) => {
+  await page.goto("/products");
+  await page.getByRole("button", { name: "Add from photos" }).click();
+  const form = page.getByRole("dialog", { name: "Add products from photos" });
+  await expect(form.getByRole("button", { name: "Add products" })).toBeDisabled();
+  await form.getByLabel("Choose photos").setInputFiles(["e2e/fixtures/square.png", "e2e/fixtures/wide-photo.jpg"]);
+  await expect(form.getByRole("img", { name: "Photo 2" })).toHaveAttribute("src", mediaURL("products"));
+
+  // square.png is one flat colour; stored, its bottom right carries the white Vodor logo (the default).
+  const [topLeft, , , bottomRight] = await quarters(page, (await form.getByRole("img", { name: "Photo 1" }).getAttribute("src"))!);
+  expect(bottomRight.bright).toBeGreaterThan(topLeft.bright + 150);
+
+  await form.getByLabel("Sizes for all, comma-separated").fill("S, M");
+  await form.getByLabel("Put them on the shop now").check();
+  // The same name twice: the second gets its own slug instead of failing.
+  for (const n of [1, 2]) {
+    await form.getByLabel(`Product ${n} Name`).fill("E2E Bulk Tee");
+    await form.getByLabel(`Product ${n} Price (taka)`).fill(`${n}00`);
+    await form.getByLabel(`Product ${n} Stock per size`).fill(`${n}`);
+  }
+  await form.getByRole("button", { name: "Add 2 products" }).click();
+  await expect(form).toBeHidden();
+  await expect(page.getByRole("row", { name: /E2E Bulk Tee/ })).toHaveCount(2);
+
+  const made: { id: string; slug: string; price: number; active: boolean; images: string[]; variants: Variant[] }[] = (
+    await data(await api.get("/v1/admin/products?q=E2E Bulk"))
+  ).products;
+  expect(made.map((p) => p.price).sort()).toEqual([100, 200]);
+  expect(new Set(made.map((p) => p.slug)).size).toBe(2);
+  for (const p of made) {
+    expect(p.active).toBe(true);
+    expect(p.images).toHaveLength(1);
+    expect(p.images[0]).toMatch(mediaURL("products"));
+    expect(p.variants.map((v) => [v.attrs.Size, v.stock]).sort()).toEqual([
+      ["M", p.price / 100],
+      ["S", p.price / 100],
+    ]);
+    expect((await api.delete(`/v1/admin/products/${p.id}`)).ok()).toBe(true);
+  }
+});
+
+test("the watermark page sets the logo, place and look of new product photos, or turns it off", async ({ page }) => {
+  // One photo through "Add from photos", left unsaved: its stored copy's quarters.
+  const upload = async () => {
+    await page.goto("/products?bulk=1");
+    const form = page.getByRole("dialog", { name: "Add products from photos" });
+    await form.getByLabel("Choose photos").setInputFiles("e2e/fixtures/square.png");
+    const photo = form.getByRole("img", { name: "Photo 1" });
+    await expect(photo).toHaveAttribute("src", mediaURL("products"));
+    return quarters(page, (await photo.getAttribute("src"))!);
+  };
+  const save = async () => {
+    const put = page.waitForResponse((r) => r.url().endsWith("/v1/admin/settings") && r.request().method() === "PUT");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.locator("form").getByRole("status")).toHaveText("Saved.");
+    return (await (await put).json()).data.settings.watermark;
+  };
+
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Watermark" }).click();
+  const on = page.getByLabel("Stamp the watermark on new product photos");
+  await expect(on).toBeChecked();
+  await expect(page.getByLabel("Bottom right")).toBeChecked();
+  await expect(page.getByRole("img", { name: /^Preview/ })).toBeVisible();
+
+  await page.getByLabel("Choose logo").setInputFiles("e2e/fixtures/red-logo.png");
+  await expect(page.getByRole("img", { name: "Logo 1" })).toHaveAttribute("src", mediaURL("watermarks"));
+  await page.getByLabel("Top left").check();
+  await page.getByLabel("Size").fill("50");
+  await page.getByLabel("Visibility").fill("100");
+  const saved = await save();
+  expect(saved).toMatchObject({ on: true, position: "top-left", size: 50, opacity: 100 });
+  expect(saved.logo).toMatch(mediaURL("watermarks"));
+
+  // The red logo, top left, on the flat dark blue square.
+  const [topLeft, , , bottomRight] = await upload();
+  expect(topLeft.red).toBeGreaterThan(150);
+  expect(bottomRight.red).toBeLessThan(50);
+
+  await page.goto("/watermark");
+  await expect(page.getByLabel("Top left")).toBeChecked(); // saved, so it's back on the page
+  await on.uncheck();
+  expect(await save()).toMatchObject({ on: false });
+  for (const q of await upload()) expect(q.bright).toBeLessThan(250); // just the square: 43 + 59 + 85
+
+  // Back to the Vodor logo, bottom right, for the next run's photos.
+  await page.goto("/watermark");
+  await on.check();
+  await page.getByRole("button", { name: "Remove logo 1" }).click();
+  await page.getByLabel("Bottom right").check();
+  await page.getByLabel("Size").fill("25");
+  await page.getByLabel("Visibility").fill("60");
+  expect(await save()).toEqual({ on: true, logo: "", position: "bottom-right", size: 25, opacity: 60 });
 });

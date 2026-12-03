@@ -6,8 +6,9 @@ import LoadError from "@/components/load-error";
 import Pager from "@/components/pager";
 import { categoriesQuery, productsQuery } from "@/lib/api";
 import { taka } from "@/lib/format";
-import { badge, eyebrow, pageTitle, primaryButton, smallButton, table, tableBox, td, th } from "@/lib/styles";
+import { badge, eyebrow, pageTitle, primaryButton, secondaryButton, smallButton, table, tableBox, td, th } from "@/lib/styles";
 import { useUrlState } from "@/lib/use-url-state";
+import BulkAddDialog from "./bulk-add-dialog";
 import ProductDialog from "./product-dialog";
 
 const statuses = [
@@ -21,7 +22,7 @@ const stocks = [
 ] as const;
 
 // ?q, ?category, ?status, ?stock and ?page filter the list, from the column headers; ?id=new adds a
-// product (?copy=<id> starting from that one), ?id=<id> edits one.
+// product (?copy=<id> starting from that one), ?id=<id> edits one, ?bulk=1 adds many from photos.
 export default function ProductsView() {
   const { params, page, set } = useUrlState();
   const q = params.get("q") ?? "";
@@ -41,9 +42,14 @@ export default function ProductsView() {
           <h1 className={`${pageTitle} mt-2`}>Products</h1>
           <p className="mt-2 text-sm">Everything in the shop, drafts included, newest first.</p>
         </div>
-        <button type="button" onClick={() => set({ id: "new" })} className={primaryButton}>
-          Add product
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={() => set({ bulk: 1 })} className={secondaryButton}>
+            Add from photos
+          </button>
+          <button type="button" onClick={() => set({ id: "new" })} className={primaryButton}>
+            Add product
+          </button>
+        </div>
       </header>
 
       {list.isPending ? (
@@ -139,6 +145,7 @@ export default function ProductsView() {
           onDuplicate={(from) => set({ id: "new", copy: from })}
         />
       )}
+      {params.get("bulk") && <BulkAddDialog onClose={() => set({ bulk: null })} />}
     </section>
   );
 }

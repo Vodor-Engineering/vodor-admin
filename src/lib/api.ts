@@ -248,7 +248,7 @@ export const saveCategory = (input: CategoryInput, id?: string) =>
 export const deleteCategory = (id: string) => api<null>(`/v1/admin/categories/${id}`, { method: "DELETE" });
 
 // Stores a WebP (see lib/webp) in the media bucket and returns its public URL.
-export const uploadImage = (folder: "products" | "categories" | "banners", webp: Blob) => {
+export const uploadImage = (folder: "products" | "categories" | "banners" | "watermarks", webp: Blob) => {
   const form = new FormData();
   form.append("file", webp, "image.webp");
   return api<{ url: string }>(`/v1/admin/uploads/${folder}`, { method: "POST", body: form }).then((d) => d.url);
@@ -401,9 +401,20 @@ export type StoreSettings = {
   address: string;
   checkout_open: boolean;
   shipping_zones: ShippingZone[];
+  watermark: Watermark;
 };
 
-// The shop's public site info: its store details, for any staff member (the invoice).
+// The logo stamped on new product photos. Size is the logo's width in percent of the part of
+// the photo the shop shows; an empty logo is the Vodor one.
+export type Watermark = {
+  on: boolean;
+  logo: string;
+  position: "top-left" | "top-right" | "center" | "bottom-left" | "bottom-right";
+  size: number;
+  opacity: number;
+};
+
+// The shop's public site info: its store details and watermark, for any staff member (the invoice, photo uploads).
 export const siteQuery = queryOptions({
   queryKey: ["site"],
   queryFn: () => api<{ settings: StoreSettings }>("/v1/site").then((d) => d.settings),
@@ -414,7 +425,8 @@ export const settingsQuery = queryOptions({
   queryFn: () => api<{ settings: StoreSettings }>("/v1/admin/settings").then((d) => d.settings),
 });
 
-export const saveSettings = (input: StoreSettings) =>
+// Left out, the watermark keeps its saved value: it has its own page.
+export const saveSettings = (input: Omit<StoreSettings, "watermark"> & { watermark?: Watermark }) =>
   api<{ settings: StoreSettings }>("/v1/admin/settings", put(input)).then((d) => d.settings);
 
 // Orders by the Dhaka day they were placed. Sales leaves out cancelled orders;
