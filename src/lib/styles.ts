@@ -22,7 +22,7 @@ export const smallButton = `${button} h-8 gap-1.5 border bg-background px-3 shad
 export const toggleLabel = "relative inline-flex";
 export const toggleInput = "peer absolute inset-0 z-10 cursor-pointer opacity-0 disabled:cursor-default";
 export const toggle =
-  "inline-flex h-8 items-center rounded-md border bg-background px-3 text-sm font-medium capitalize shadow-xs transition-colors peer-hover:bg-accent peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:border-ring peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50 peer-disabled:opacity-50";
+  "inline-flex h-8 items-center rounded-md border bg-background px-3 text-sm font-medium capitalize shadow-xs transition-colors peer-hover:bg-accent peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:peer-hover:bg-primary/90 peer-focus-visible:border-ring peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50 peer-disabled:opacity-50";
 
 export const alertBox = "rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700";
 
