@@ -1,14 +1,15 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { ApiError, uploadImage } from "@/lib/api";
 import { smallButton } from "@/lib/styles";
-import { toWebp } from "@/lib/webp";
+import { currentMark, toWebp } from "@/lib/webp";
 
 type Props = {
   label: string; // one image, like "Photo": alt text and button names count from it
-  folder: "products" | "categories" | "banners";
+  folder: "products" | "categories" | "banners" | "watermarks";
   max: number;
   value: string[]; // public URLs, the first is the cover
   onChange: Dispatch<SetStateAction<string[]>>;
@@ -28,8 +29,9 @@ const shift = (urls: string[], url: string, by: number) => {
 const arrow = "cursor-pointer rounded-md p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground";
 
 // Photos picked from the device, in whatever format: each becomes a WebP in the
-// browser (lib/webp), then is uploaded.
+// browser (lib/webp), product photos with the watermark, then is uploaded.
 export default function ImagePicker({ label, folder, max, value, onChange, onBusy }: Props) {
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -38,8 +40,9 @@ export default function ImagePicker({ label, folder, max, value, onChange, onBus
     setBusy(true);
     onBusy(true);
     try {
+      const mark = folder === "products" ? await currentMark(queryClient) : undefined;
       for (const file of files.slice(0, max - value.length)) {
-        const webp = await toWebp(file).catch(() => null);
+        const webp = await toWebp(file, mark).catch(() => null);
         if (!webp) {
           setError(`Can't read ${file.name}. Choose a photo, like a JPG or PNG.`);
           break;

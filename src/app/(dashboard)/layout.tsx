@@ -15,6 +15,7 @@ import {
   PanelLeftOpen,
   Settings,
   ShoppingCart,
+  Stamp,
   Ticket,
   User,
   UserCog,
@@ -40,6 +41,7 @@ const sectionLinks = [
   { href: "/customers", label: "Customers", section: "customers", icon: Users },
   { href: "/messages", label: "Messages", section: "customers", icon: Mail }, // the API files the contact form under customers
   { href: "/reports", label: "Reports", section: "reports", icon: BarChart3 },
+  { href: "/watermark", label: "Watermark", section: "settings", icon: Stamp },
   { href: "/settings", label: "Settings", section: "settings", icon: Settings },
 ];
 
